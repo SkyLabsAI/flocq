@@ -37,20 +37,22 @@ Section Binary.
 (** [prec] is the number of bits of the mantissa including the implicit one;
     [emax] is the exponent of the infinities.
     For instance, binary32 is defined by [prec = 24] and [emax = 128]. *)
-Variable prec emax : Z.
-Context (prec_gt_0_ : Prec_gt_0 prec).
-Context (prec_lt_emax_ : Prec_lt_emax prec emax).
+Variable prec : Z.
+Variable emax : Z.
+Notation prec' := (Z.pos (Z.to_pos prec)).
+Instance prec_gt_0_ : Prec_gt_0 prec'. Proof. easy. Qed.
+Context (prec_lt_emax_ : Prec_lt_emax prec' emax).
 
-Notation emin := (emin prec emax).
-Notation fexp := (fexp prec emax).
-Instance fexp_correct : Valid_exp fexp := FLT_exp_valid emin prec.
-Instance fexp_monotone : Monotone_exp fexp := FLT_exp_monotone emin prec.
+Notation emin := (emin prec' emax).
+Notation fexp := (fexp prec' emax).
+Instance fexp_correct : Valid_exp fexp := FLT_exp_valid emin prec'.
+Instance fexp_monotone : Monotone_exp fexp := FLT_exp_monotone emin prec'.
 
-Notation canonical_mantissa := (canonical_mantissa prec emax).
+Notation canonical_mantissa := (canonical_mantissa prec' emax).
 
-Notation bounded := (SpecFloat.bounded prec emax).
+Notation bounded := (SpecFloat.bounded prec' emax).
 
-Notation valid_binary := (valid_binary prec emax).
+Notation valid_binary := (valid_binary prec' emax).
 
 (** Basic type used for representing binary FP numbers.
     Note that there is exactly one such object per FP datum. *)
@@ -190,17 +192,15 @@ Lemma emin_lt_emax :
   (emin < emax)%Z.
 Proof.
 unfold emin.
-unfold Prec_gt_0 in prec_gt_0_.
 unfold Prec_lt_emax in prec_lt_emax_.
 lia.
 Qed.
 
 Lemma fexp_emax :
-  fexp emax = (emax - prec)%Z.
+  fexp emax = (emax - prec')%Z.
 Proof.
 apply Z.max_l.
 unfold emin.
-unfold Prec_gt_0 in prec_gt_0_.
 unfold Prec_lt_emax in prec_lt_emax_.
 lia.
 Qed.
@@ -217,7 +217,7 @@ Qed.
 
 Theorem FLT_format_B2R :
   forall x,
-  FLT_format radix2 emin prec (B2R x).
+  FLT_format radix2 emin prec' (B2R x).
 Proof with auto with typeclass_instances.
 intros x.
 apply FLT_format_generic...
@@ -423,6 +423,7 @@ Qed.
 
 Definition erase (x : binary_float) : binary_float.
 Proof.
+clear prec_lt_emax_.
 destruct x as [s|s| |s m e H].
 - exact (B754_zero s).
 - exact (B754_infinity s).
@@ -681,7 +682,7 @@ Theorem bounded_le_emax_minus_prec :
   forall mx ex,
   bounded mx ex = true ->
   (F2R (Float radix2 (Zpos mx) ex)
-   <= bpow radix2 emax - bpow radix2 (emax - prec))%R.
+   <= bpow radix2 emax - bpow radix2 (emax - prec'))%R.
 Proof.
 clear prec_lt_emax_.
 intros mx ex Hx.
@@ -695,7 +696,7 @@ apply Rle_trans with ((bpow radix2 (Zdigits radix2 (Z.pos mx)) - 1) * bpow radix
   rewrite <- (Z.abs_eq (Z.pos mx)) by easy.
   apply Zdigits_correct.
 - destruct (andb_prop _ _ Hx) as [H1 H2].
-  apply Rle_trans with (bpow radix2 (ex + prec) - bpow radix2 ex)%R.
+  apply Rle_trans with (bpow radix2 (ex + prec') - bpow radix2 ex)%R.
   { rewrite Rmult_minus_distr_r, Rmult_1_l, <- bpow_plus.
     apply Rplus_le_compat_r.
     apply bpow_le.
@@ -703,15 +704,14 @@ apply Rle_trans with ((bpow radix2 (Zdigits radix2 (Z.pos mx)) - 1) * bpow radix
     rewrite Zpos_digits2_pos in H1.
     unfold fexp, FLT_exp in H1.
     clear -H1 ; lia. }
-  replace emax with (emax - prec - ex + (ex + prec))%Z at 1 by ring.
-  replace (emax - prec)%Z with (emax - prec - ex + ex)%Z at 2 by ring.
-  do 2 rewrite (bpow_plus _ (emax - prec - ex)).
+  replace emax with (emax - prec' - ex + (ex + prec'))%Z at 1 by ring.
+  replace (emax - prec')%Z with (emax - prec' - ex + ex)%Z at 2 by ring.
+  do 2 rewrite (bpow_plus _ (emax - prec' - ex)).
   rewrite <- Rmult_minus_distr_l.
   rewrite <- (Rmult_1_l (_ - _)) at 1.
   apply Rmult_le_compat_r.
   + apply Rle_0_minus, bpow_le.
-    unfold Prec_gt_0 in prec_gt_0_.
-    clear -prec_gt_0_ ; lia.
+    clear ; lia.
   + apply (bpow_le radix2 0).
     apply Zle_minus_le_0.
     now apply Zle_bool_imp_le.
@@ -787,18 +787,16 @@ revert H1.
 rewrite Zpos_digits2_pos.
 generalize (Zdigits radix2 (Zpos mx)) (Zdigits_gt_0 radix2 (Zpos mx) H0).
 unfold fexp, FLT_exp.
-clear -prec_gt_0_.
-unfold Prec_gt_0 in prec_gt_0_.
+clear.
 intros ; lia.
 Qed.
 
 Theorem abs_B2R_le_emax_minus_prec :
   forall x,
-  (Rabs (B2R x) <= bpow radix2 emax - bpow radix2 (emax - prec))%R.
+  (Rabs (B2R x) <= bpow radix2 emax - bpow radix2 (emax - prec'))%R.
 Proof.
 intros [sx|sx| |sx mx ex Hx] ; simpl ;
-  [rewrite Rabs_R0 ; apply Rle_0_minus, bpow_le ;
-   revert prec_gt_0_; unfold Prec_gt_0; lia..|].
+  [rewrite Rabs_R0 ; apply Rle_0_minus, bpow_le ; lia..|].
 rewrite <- F2R_Zabs, abs_cond_Zopp.
 now apply bounded_le_emax_minus_prec.
 Qed.
@@ -1067,7 +1065,7 @@ Proof.
   - intros p Hp. unfold truncate. rewrite Hp. simpl. intros H. now inversion H.
 Qed.
 
-Notation shr_fexp := (shr_fexp prec emax).
+Notation shr_fexp := (shr_fexp prec' emax).
 
 Theorem shr_fexp_truncate :
   forall m e l,
@@ -1075,6 +1073,7 @@ Theorem shr_fexp_truncate :
   shr_fexp m e l =
   let '(m', e', l') := truncate radix2 fexp (m, e, l) in (shr_record_of_loc m' l', e').
 Proof.
+clear prec_lt_emax_.
 intros m e l Hm.
 case_eq (truncate radix2 fexp (m, e, l)).
 intros (m', e') l'.
@@ -1181,7 +1180,7 @@ Definition overflow_to_inf m s :=
 
 Definition binary_overflow m s :=
   if overflow_to_inf m s then S754_infinity s
-  else S754_finite s (Z.to_pos (Zpower 2 prec - 1)%Z) (emax - prec).
+  else S754_finite s (Z.to_pos (Zpower 2 prec' - 1)%Z) (emax - prec').
 
 Theorem is_nan_binary_overflow :
   forall mode s,
@@ -1205,21 +1204,21 @@ rewrite Zle_bool_refl.
 rewrite Bool.andb_true_r.
 apply Zeq_bool_true.
 rewrite Zpos_digits2_pos.
-replace (Zdigits radix2 _) with prec.
-ring_simplify (prec + (emax - prec))%Z.
+replace (Zdigits radix2 _) with prec'.
+ring_simplify (prec' + (emax - prec'))%Z.
 apply fexp_emax.
 change 2%Z with (radix_val radix2).
-assert (H: (0 < radix2 ^ prec - 1)%Z).
+assert (H: (0 < radix2 ^ prec' - 1)%Z).
   apply Zlt_succ_pred.
-  now apply Zpower_gt_1.
-rewrite Z2Pos.id by exact H.
+  apply Zpower_gt_1, prec_gt_0_.
+rewrite (Z2Pos.id (_ - 1)) by exact H.
 apply Zle_antisym.
 - apply Z.lt_pred_le.
   apply Zdigits_gt_Zpower.
   rewrite Z.abs_eq by now apply Zlt_le_weak.
   apply Z.lt_le_pred.
   apply Zpower_lt.
-  now apply Zlt_le_weak.
+  now apply Zlt_le_weak, prec_gt_0_.
   apply Z.lt_pred_l.
 - apply Zdigits_le_Zpower.
   rewrite Z.abs_eq by now apply Zlt_le_weak.
@@ -1227,7 +1226,7 @@ apply Zle_antisym.
 Qed.
 
 Definition binary_fit_aux mode sx mx ex :=
-  if Zle_bool ex (emax - prec) then S754_finite sx mx ex
+  if Zle_bool ex (emax - prec') then S754_finite sx mx ex
   else binary_overflow mode sx.
 
 Theorem binary_fit_aux_correct :
@@ -1561,7 +1560,7 @@ refine (_ (Zdigits_gt_0 radix2 (Zpos mx) _) (Zdigits_gt_0 radix2 (Zpos my) _)) ;
 generalize (Zdigits radix2 (Zpos mx)) (Zdigits radix2 (Zpos my)) (Zdigits radix2 (Zpos mx * Zpos my)).
 intros dx dy dxy Hx Hy Hxy.
 unfold emin.
-generalize (prec_lt_emax prec emax).
+unfold Prec_lt_emax in prec_lt_emax_.
 lia.
 (* *)
 case sx ; case sy.
@@ -1892,7 +1891,7 @@ elim Rle_not_lt with (1 := Bz).
 generalize (bounded_lt_emax _ _ Hx) (bounded_lt_emax _ _ Hy).
 intros Bx By.
 generalize (canonical_bounded sx _ _ Hx) (canonical_bounded sy _ _ Hy).
-clear -Bx By Hs prec_gt_0_.
+clear -Bx By Hs.
 intros Cx Cy.
 destruct sx.
 (* ... *)
@@ -2161,7 +2160,7 @@ Proof.
        PROP (binary_normalize m mr er szero)).
   { intros mr er E.
     specialize (binary_normalize_correct m mr er szero).
-    change (FLT_exp (3 - emax - prec) prec) with fexp. rewrite E. tauto.
+    change (FLT_exp (3 - emax - prec') prec') with fexp. rewrite E. tauto.
   }
   set (add_zero :=
     match z with
@@ -2211,7 +2210,7 @@ Lemma Bdiv_correct_aux :
   let x := F2R (Float radix2 (cond_Zopp sx (Zpos mx)) ex) in
   let y := F2R (Float radix2 (cond_Zopp sy (Zpos my)) ey) in
   let z :=
-    let '(mz, ez, lz) := SFdiv_core_binary prec emax (Zpos mx) ex (Zpos my) ey in
+    let '(mz, ez, lz) := SFdiv_core_binary prec' emax (Zpos mx) ex (Zpos my) ey in
     binary_round_aux m (xorb sx sy) mz ez lz in
   valid_binary z = true /\
   if Rlt_bool (Rabs (round radix2 fexp (round_mode m) (x / y))) (bpow radix2 emax) then
@@ -2356,7 +2355,7 @@ Lemma Bsqrt_correct_aux :
   forall m mx ex (Hx : bounded mx ex = true),
   let x := F2R (Float radix2 (Zpos mx) ex) in
   let z :=
-    let '(mz, ez, lz) := SFsqrt_core_binary prec emax (Zpos mx) ex in
+    let '(mz, ez, lz) := SFsqrt_core_binary prec' emax (Zpos mx) ex in
     binary_round_aux m false mz ez lz in
   valid_binary z = true /\
   SF2R radix2 z = round radix2 fexp (round_mode m) (sqrt x) /\
@@ -2397,16 +2396,15 @@ rewrite Rlt_bool_false by apply sqrt_ge_0.
 rewrite Rlt_bool_true.
 easy.
 rewrite Rabs_pos_eq.
-refine (_ (relative_error_FLT_ex radix2 emin prec (prec_gt_0 prec) (round_mode m) (sqrt (F2R (Float radix2 (Zpos mx) ex))) _)).
+refine (_ (relative_error_FLT_ex radix2 emin prec' prec_gt_0_ (round_mode m) (sqrt (F2R (Float radix2 (Zpos mx) ex))) _)).
 fold fexp.
 intros (eps, (Heps, Hr)).
-change fexp with (FLT_exp emin prec).
+change fexp with (FLT_exp emin prec').
 rewrite Hr.
 assert (Heps': (Rabs eps < 1)%R).
 apply Rlt_le_trans with (1 := Heps).
 fold (bpow radix2 0).
 apply bpow_le.
-generalize (prec_gt_0 prec).
 clear ; lia.
 apply Rsqr_incrst_0.
 3: apply bpow_ge_0.
@@ -2430,7 +2428,7 @@ apply (Rabs_lt_inv _ _ Heps').
 now apply IZR_le.
 change 4%R with (bpow radix2 2).
 apply bpow_le.
-generalize (prec_gt_0 prec) (prec_lt_emax prec emax).
+generalize (prec_lt_emax prec' emax).
 clear ; lia.
 apply Rmult_le_pos.
 apply sqrt_ge_0.
@@ -2450,7 +2448,7 @@ unfold Rsqr.
 rewrite <- bpow_plus.
 apply bpow_le.
 unfold emin.
-generalize (prec_lt_emax prec emax).
+generalize (prec_lt_emax prec' emax).
 clear ; lia.
 apply generic_format_ge_bpow with fexp.
 intros.
@@ -2510,7 +2508,7 @@ Qed.
 Definition SFnearbyint_binary_aux m sx mx ex :=
   if (0 <=? ex)%Z then ((Z.pos mx) * 2 ^ ex)%Z else
   let mrs := {| shr_m := Z.pos mx; shr_r := false; shr_s := false |} in
-  let mrs' := if (ex <? - prec)%Z then
+  let mrs' := if (ex <? - prec')%Z then
     {| shr_m := Z0; shr_r := false; shr_s := true |} else
     fst (shr mrs ex (- ex)) in
   let l' := loc_of_shr_record mrs' in
@@ -2537,17 +2535,17 @@ Lemma Bnearbyint_correct_aux :
   is_finite_SF z = true /\ (is_nan_SF z = false -> sign_SF z = sx).
 Proof.
   intros md sx mx ex Hmxex. simpl.
-  set (mrs' := if (ex <? - prec)%Z then
+  set (mrs' := if (ex <? - prec')%Z then
     {| shr_m := Z0; shr_r := false; shr_s := true |} else
     fst (shr {| shr_m := Z.pos mx; shr_r := false; shr_s := false |} ex (- ex))).
   assert (mrs'_simpl : mrs' = fst (shr {| shr_m := Z.pos mx; shr_r := false; shr_s := false |} ex (- ex))).
   { unfold mrs'. case Zlt_bool_spec; [ | easy]. intros Hex1. symmetry.
-    apply shr_limit; simpl; [now left |]. apply Z.lt_le_trans with (radix2 ^ prec)%Z.
+    apply shr_limit; simpl; [now left |]. apply Z.lt_le_trans with (radix2 ^ prec')%Z.
     - unfold bounded, canonical_mantissa, fexp in Hmxex. apply andb_prop in Hmxex.
       destruct Hmxex as [Hmxex _]. apply Zeq_bool_eq in Hmxex.
       rewrite Zpos_digits2_pos in Hmxex. apply Z.eq_le_incl in Hmxex.
       apply Z.max_lub_l in Hmxex.
-      assert (Hmx : (Zdigits radix2 (Z.pos mx) <= prec)%Z) by lia.
+      assert (Hmx : (Zdigits radix2 (Z.pos mx) <= prec')%Z) by lia.
       replace (Z.pos mx) with (Z.abs (Z.pos mx)); [| now simpl].
       now apply Zpower_gt_Zdigits.
     - apply Zpower_le. lia.
@@ -2694,7 +2692,7 @@ Proof.
   destruct (Bnearbyint_correct_aux mode_ZR sx mx ex) as [_ [H0 _]]; [easy |].
   simpl round_mode in H0. rewrite <-H0. unfold SFnearbyint_binary, SFnearbyint_binary_aux.
   set (mrs' :=
-   (if (ex <? - prec)%Z
+   (if (ex <? - prec')%Z
     then {| shr_m := 0; shr_r := false; shr_s := true |}
     else fst (shr {| shr_m := Z.pos mx; shr_r := false; shr_s := false |} ex (- ex)))).
   fold mrs'.
@@ -2709,7 +2707,7 @@ Proof.
       rewrite 2Ropp_Ropp_IZR. rewrite <-Ropp_mult_distr_l. now rewrite H3.
     + unfold n in H2.
       destruct (le_choice_mode_le mode_ZR sx (shr_m mrs') (loc_of_shr_record mrs')) as [H3 _].
-      rewrite H2 in H3. unfold mrs' in H3. case (ex <? - prec)%Z in H3.
+      rewrite H2 in H3. unfold mrs' in H3. case (ex <? - prec')%Z in H3.
       * simpl in H3. lia.
       * elim (Zle_not_lt 0 (Z.neg p)). 2: easy.
         apply Z.le_trans with (2 := H3).
@@ -2736,12 +2734,12 @@ rewrite round_generic; [|now apply valid_rnd_N|].
   + now intros (Hr, Hr'); rewrite Hr.
   + rewrite Rabs_R1.
     change 1%R with (bpow radix2 0); apply bpow_lt.
-    generalize (prec_gt_0 prec) (prec_lt_emax prec emax).
+    unfold Prec_lt_emax in prec_lt_emax_.
     lia.
 - apply generic_format_F2R; intros _.
   unfold cexp, fexp, FLT_exp, F2R; simpl; rewrite Rmult_1_r, mag_1.
   unfold emin.
-  generalize (prec_gt_0 prec) (prec_lt_emax prec emax).
+  unfold Prec_lt_emax in prec_lt_emax_.
   lia.
 Qed.
 
@@ -2781,34 +2779,34 @@ Qed.
 
 Lemma Bmax_float_proof :
   valid_binary
-    (S754_finite false (shift_pos (Z.to_pos prec) 1 - 1) (emax - prec))
+    (S754_finite false (shift_pos (Z.to_pos prec) 1 - 1) (emax - prec'))
   = true.
 Proof.
 unfold valid_binary, bounded; apply andb_true_intro; split.
 - unfold canonical_mantissa; apply Zeq_bool_true.
   set (p := Z.pos (digits2_pos _)).
-  assert (H : p = prec).
+  assert (H : p = prec').
   { unfold p; rewrite Zpos_digits2_pos, Pos2Z.inj_sub.
     - rewrite shift_pos_correct, Z.mul_1_r.
-      assert (P2pm1 : (0 <= 2 ^ prec - 1)%Z).
+      assert (P2pm1 : (0 <= 2 ^ prec' - 1)%Z).
       { apply Z.lt_le_pred.
         apply (Zpower_gt_0 radix2).
         now apply Zlt_le_weak. }
-      apply Zdigits_unique ;
-        rewrite Z.pow_pos_fold, Z2Pos.id; [|exact prec_gt_0_]; simpl; split.
+      apply Zdigits_unique.
+      rewrite Z.pow_pos_fold.
+      split.
       + rewrite (Z.abs_eq _ P2pm1).
         apply Z.lt_le_pred.
         apply (Zpower_lt radix2).
         now apply Zlt_le_weak.
-        apply Z.lt_pred_l.
+        exact (Z.lt_pred_l prec').
       + rewrite Z.abs_eq by easy.
         apply Z.lt_pred_l.
     - change (Z.pos 1 < Z.pos (shift_pos (Z.to_pos prec) 1))%Z.
       rewrite shift_pos_correct, Z.mul_1_r, Z.pow_pos_fold.
-      rewrite Z2Pos.id; [|exact prec_gt_0_].
       now apply (Zpower_gt_1 radix2). }
   rewrite H.
-  ring_simplify (prec + (emax - prec))%Z.
+  ring_simplify (prec' + (emax - prec'))%Z.
   apply fexp_emax.
 - apply Zle_bool_true, Z.le_refl.
 Qed.
@@ -2817,7 +2815,7 @@ Definition Bmax_float := SF2B _ Bmax_float_proof.
 
 (** Extraction/modification of mantissa/exponent *)
 
-Definition Bnormfr_mantissa x := SFnormfr_mantissa prec (B2SF x).
+Definition Bnormfr_mantissa x := SFnormfr_mantissa prec' (B2SF x).
 
 Lemma Bnormfr_mantissa_correct :
   forall x,
@@ -2825,7 +2823,7 @@ Lemma Bnormfr_mantissa_correct :
   match x with
   | B754_finite _ m e _ =>
     Bnormfr_mantissa x = N.pos m
-    /\ Z.pos (digits2_pos m) = prec /\ (e = - prec)%Z
+    /\ Z.pos (digits2_pos m) = prec' /\ (e = - prec')%Z
   | _ => False
   end.
 Proof.
@@ -2833,7 +2831,7 @@ intro x.
 destruct x as [s|s| |s m e B]; [now simpl; rewrite Rabs_R0; lra..| ].
 unfold Bnormfr_mantissa, SFnormfr_mantissa; simpl.
 intro Hx.
-cut (e = -prec /\ Z.pos (digits2_pos m) = prec)%Z.
+cut (e = -prec' /\ Z.pos (digits2_pos m) = prec')%Z.
 { now intros [-> ->]; rewrite Z.eqb_refl. }
 revert Hx.
 change (/ 2)%R with (bpow radix2 (0 - 1)); change 1%R with (bpow radix2 0).
@@ -2844,13 +2842,13 @@ replace (Digits.Zdigits _ _)
 clear s.
 rewrite <-Digits.Zpos_digits2_pos.
 intro He; replace e with (e - 0)%Z by ring; rewrite <-He.
-cut (Z.pos (digits2_pos m) = prec)%Z.
+cut (Z.pos (digits2_pos m) = prec')%Z.
 { now intro H; split; [ |exact H]; ring_simplify; rewrite H. }
 revert B; unfold bounded, canonical_mantissa.
 intro H; generalize (andb_prop _ _ H); clear H; intros [H _]; revert H.
 intro H; generalize (Zeq_bool_eq _ _ H); clear H.
 unfold fexp, emin.
-unfold Prec_gt_0 in prec_gt_0_; unfold Prec_lt_emax in prec_lt_emax_.
+unfold Prec_lt_emax in prec_lt_emax_.
 lia.
 Qed.
 
@@ -2923,13 +2921,13 @@ now case Bldexp as [s'|s'| |s' m' e'' B'].
 Qed.
 
 Definition Ffrexp_core_binary s m e :=
-  if Zlt_bool (-prec) emin then
+  if Zlt_bool (- prec') emin then
     (S754_finite s m e, 0%Z)
   else if (Z.to_pos prec <=? digits2_pos m)%positive then
-    (S754_finite s m (-prec), (e + prec)%Z)
+    (S754_finite s m (- prec'), (e + prec')%Z)
   else
-    let d := (prec - Z.pos (digits2_pos m))%Z in
-    (S754_finite s (shift_pos (Z.to_pos d) m) (-prec), (e + prec - d)%Z).
+    let d := (Z.to_pos prec - digits2_pos m)%positive in
+    (S754_finite s (shift_pos d m) (- prec'), (e + prec' - Z.pos d)%Z).
 
 Lemma Bfrexp_correct_aux :
   forall sx mx ex (Hx : bounded mx ex = true),
@@ -2944,78 +2942,81 @@ intros sx mx ex Bx.
 set (x := F2R _).
 set (z := fst _).
 set (e := snd _); simpl.
-assert (Dmx_le_prec : (Z.pos (digits2_pos mx) <= prec)%Z).
+assert (Dmx_le_prec : (Z.pos (digits2_pos mx) <= prec')%Z).
 { revert Bx; unfold bounded; rewrite Bool.andb_true_iff.
   unfold canonical_mantissa; rewrite <-Zeq_is_eq_bool; unfold fexp, FLT_exp.
   case (Z.max_spec (Z.pos (digits2_pos mx) + ex - prec) emin); lia. }
-assert (Dmx_le_prec' : (digits2_pos mx <= Z.to_pos prec)%positive).
-{ change (_ <= _)%positive
-    with (Z.pos (digits2_pos mx) <= Z.pos (Z.to_pos prec))%Z.
-  now rewrite Z2Pos.id; [|now apply prec_gt_0_]. }
+assert (Dmx_le_prec' : (digits2_pos mx <= Z.to_pos prec)%positive) by easy.
 unfold z, e, Ffrexp_core_binary.
 case Z.ltb_spec ; intros Hp ; unfold emin in Hp.
 { apply (conj Bx).
   split.
   clear -Hp ; lia.
   now rewrite Rmult_1_r. }
-case (Pos.leb_spec _ _); simpl; intro Dmx.
+case (Pos.leb_spec _ _) ; intro Dmx.
 - unfold bounded, F2R; simpl.
   assert (Dmx' : digits2_pos mx = Z.to_pos prec).
   { now apply Pos.le_antisym. }
-  assert (Dmx'' : Z.pos (digits2_pos mx) = prec).
-  { now rewrite Dmx', Z2Pos.id; [|apply prec_gt_0_]. }
   split; [|split].
   + apply andb_true_intro.
     split ; cycle 1.
     { apply Zle_bool_true. clear -Hp ; lia. }
     apply Zeq_bool_true; unfold fexp, FLT_exp.
-    rewrite Dmx', Z2Pos.id by apply prec_gt_0_.
+    rewrite Dmx'.
     rewrite Z.max_l.
     ring.
     clear -Hp.
     unfold emin ; lia.
   + intros _.
+    change (Z.neg (Z.to_pos prec)) with (Z.opp prec').
+    unfold F2R, Fnum, Fexp.
     rewrite Rabs_mult, (Rabs_pos_eq (bpow _ _)) by now apply bpow_ge_0.
-    rewrite <-abs_IZR, abs_cond_Zopp; simpl; split.
-    * apply (Rmult_le_reg_r (bpow radix2 prec)); [now apply bpow_gt_0|].
-      rewrite Rmult_assoc, <-bpow_plus, Z.add_opp_diag_l; simpl.
+    rewrite <- abs_IZR, abs_cond_Zopp ; split.
+    * apply (Rmult_le_reg_r (bpow radix2 prec')); [now apply bpow_gt_0|].
+      rewrite Rmult_assoc, <-bpow_plus, Z.add_opp_diag_l.
       rewrite Rmult_1_r.
       change (/ 2)%R with (bpow radix2 (- 1)); rewrite <-bpow_plus.
-      rewrite <-Dmx'', Z.add_comm, Zpos_digits2_pos, Zdigits_mag; [|lia].
+      rewrite <- Dmx', Z.add_comm, Zpos_digits2_pos, Zdigits_mag; [|lia].
       set (b := bpow _ _).
       rewrite <- (Rabs_pos_eq (IZR _)) by now apply IZR_le.
       now apply bpow_mag_le, IZR_neq.
-    * apply (Rmult_lt_reg_r (bpow radix2 prec)); [now apply bpow_gt_0|].
-      rewrite Rmult_assoc, <-bpow_plus, Z.add_opp_diag_l; simpl.
+    * apply (Rmult_lt_reg_r (bpow radix2 prec')); [now apply bpow_gt_0|].
+      rewrite Rmult_assoc, <-bpow_plus, Z.add_opp_diag_l.
       rewrite Rmult_1_l, Rmult_1_r.
-      rewrite <-Dmx'', Zpos_digits2_pos, Zdigits_mag; [|lia].
+      rewrite <- Dmx', Zpos_digits2_pos, Zdigits_mag; [|lia].
       set (b := bpow _ _).
       rewrite <- (Rabs_pos_eq (IZR _)) by now apply IZR_le.
       apply bpow_mag_gt.
-  + rewrite Rmult_assoc, <- bpow_plus.
+  + unfold F2R, Fnum, Fexp.
+    rewrite Rmult_assoc, <- bpow_plus.
+    change (Z.neg (Z.to_pos prec)) with (Z.opp prec').
     now replace (_ + _)%Z with ex by ring.
 - unfold bounded, F2R; simpl.
-  assert (Dmx' : (Z.pos (digits2_pos mx) < prec)%Z).
-  { now rewrite <-(Z2Pos.id prec); [|now apply prec_gt_0_]. }
+  assert (Dmx' : (Z.pos (digits2_pos mx) < prec')%Z) by easy.
+  unfold F2R, Fnum, Fexp.
+  unfold bounded, canonical_mantissa.
   split; [|split].
   + unfold bounded; apply andb_true_intro.
     split ; cycle 1.
     { apply Zle_bool_true. clear -Hp ; lia. }
     apply Zeq_bool_true; unfold fexp, FLT_exp.
     rewrite Zpos_digits2_pos, shift_pos_correct, Z.pow_pos_fold.
-    rewrite Z2Pos.id; [|lia].
+    rewrite Pos2Z.inj_sub by easy.
     rewrite Z.mul_comm; change 2%Z with (radix2 : Z).
     rewrite Zdigits_mult_Zpower; [|lia|lia].
-    rewrite Zpos_digits2_pos; replace (_ - _)%Z with (- prec)%Z by ring.
+    change (Z.neg (Z.to_pos prec)) with (Z.opp prec').
+    rewrite Zpos_digits2_pos.
+    replace (_ - _)%Z with (- prec')%Z by ring.
     now apply Z.max_l.
   + rewrite Rabs_mult, (Rabs_pos_eq (bpow _ _)); [|now apply bpow_ge_0].
-    rewrite <-abs_IZR, abs_cond_Zopp; simpl.
+    rewrite <-abs_IZR, abs_cond_Zopp.
+    simpl Z.abs.
     rewrite shift_pos_correct, mult_IZR.
-    change (IZR (Z.pow_pos _ _))
-      with (bpow radix2 (Z.pos (Z.to_pos ((prec - Z.pos (digits2_pos mx)))))).
-    rewrite Z2Pos.id; [|lia].
+    change (IZR (Z.pow_pos _ _)) with (bpow radix2 (Z.pos (Z.to_pos prec - digits2_pos mx))).
+    rewrite Pos2Z.inj_sub by easy.
     rewrite Rmult_comm, <-Rmult_assoc, <-bpow_plus.
     set (d := Z.pos (digits2_pos mx)).
+    change (Z.neg (Z.to_pos prec)) with (Z.opp prec').
     replace (_ + _)%Z with (- d)%Z by ring; split.
     * apply (Rmult_le_reg_l (bpow radix2 d)); [now apply bpow_gt_0|].
       rewrite <-Rmult_assoc, <-bpow_plus, Z.add_opp_diag_r.
@@ -3032,10 +3033,9 @@ case (Pos.leb_spec _ _); simpl; intro Dmx.
       apply bpow_mag_gt.
   + rewrite Rmult_assoc, <-bpow_plus, shift_pos_correct.
     rewrite IZR_cond_Zopp, mult_IZR, cond_Ropp_mult_r, <-IZR_cond_Zopp.
-    change (IZR (Z.pow_pos _ _))
-      with (bpow radix2 (Z.pos (Z.to_pos (prec - Z.pos (digits2_pos mx))))).
-    rewrite Z2Pos.id; [|lia].
+    change (IZR (Z.pow_pos _ _)) with (bpow radix2 (Z.pos (Z.to_pos prec - digits2_pos mx))).
     rewrite Rmult_comm, <-Rmult_assoc, <-bpow_plus.
+    change (Z.neg (Z.to_pos prec)) with (Z.opp prec').
     now replace (_ + _)%Z with ex by ring; rewrite Rmult_comm.
 Qed.
 
@@ -3044,7 +3044,7 @@ Definition Bfrexp f :=
   | B754_finite s m e H =>
     let e' := snd (Ffrexp_core_binary s m e) in
     (SF2B _ (proj1 (Bfrexp_correct_aux s m e H)), e')
-  | _ => (f, (-2*emax-prec)%Z)
+  | _ => (f, (-2*emax-prec')%Z)
   end.
 
 Theorem is_nan_Bfrexp :
@@ -3092,7 +3092,6 @@ apply Zle_bool_true.
 apply Z.max_l_iff, fexp_emax.
 apply Z.max_r.
 simpl digits2_pos.
-generalize (prec_gt_0 prec).
 lia.
 Qed.
 
@@ -3122,7 +3121,7 @@ Theorem Bulp_correct :
 Proof.
 intros [sx|sx| |sx mx ex Hx] Fx ; try easy ; simpl.
 - repeat split.
-  change fexp with (FLT_exp emin prec).
+  change fexp with (FLT_exp emin prec').
   rewrite ulp_FLT_0 by easy.
   apply F2R_bpow.
 - destruct (binary_round_correct mode_ZR false 1 ex) as [H1 H2].
@@ -3142,7 +3141,7 @@ intros [sx|sx| |sx mx ex Hx] Fx ; try easy ; simpl.
   + now rewrite Bsign_SF2B.
   + rewrite Rabs_pos_eq by apply bpow_ge_0.
     apply bpow_lt.
-    generalize (prec_gt_0 prec) (Zle_bool_imp_le _ _ H6).
+    generalize (Zle_bool_imp_le _ _ H6).
     clear ; lia.
   + rewrite F2R_bpow.
     apply sym_eq, round_generic.
@@ -3187,20 +3186,19 @@ assert (B2R (Bulp' x) = ulp radix2 fexp (B2R x) /\
   + generalize (Bldexp_correct mode_NE Bone emin).
     rewrite Bone_correct, Rmult_1_l, round_generic;
       [|now apply valid_rnd_N|apply generic_format_bpow; unfold fexp, FLT_exp;
-        rewrite Z.max_r; unfold Prec_gt_0 in prec_gt_0_; lia].
+        rewrite Z.max_r; lia].
     rewrite Rlt_bool_true.
     * intros (Hr, (Hf, Hs)); rewrite Hr, Hf, Hs.
       split; [|now split; [apply is_finite_Bone|apply Bsign_Bone]].
       simpl; unfold ulp; rewrite Req_bool_true; [|reflexivity].
-      destruct (negligible_exp_FLT emin prec) as (n, (Hn, Hn')).
-      change fexp with (FLT_exp emin prec); rewrite Hn.
-      now unfold FLT_exp; rewrite Z.max_r;
-        [|unfold Prec_gt_0 in prec_gt_0_; lia].
+      destruct (negligible_exp_FLT emin prec') as (n, (Hn, Hn')).
+      change fexp with (FLT_exp emin prec'); rewrite Hn.
+      unfold FLT_exp; rewrite Z.max_r; [easy|lia].
     * rewrite Rabs_pos_eq; [|now apply bpow_ge_0]; apply bpow_lt.
       apply emin_lt_emax.
-  + simpl; change (fexp _) with (fexp (-2 * emax - prec)).
+  + simpl; change (fexp _) with (fexp (-2 * emax - prec')).
     unfold fexp, FLT_exp; rewrite Z.max_r; [reflexivity|].
-    unfold emin; unfold Prec_gt_0 in prec_gt_0_; lia.
+    unfold emin; lia.
 - discriminate.
 - discriminate.
 - unfold ulp, cexp.
@@ -3219,16 +3217,15 @@ assert (B2R (Bulp' x) = ulp radix2 fexp (B2R x) /\
       - rewrite Rabs_pos_eq; [|now apply bpow_ge_0].
         unfold e', fexp, FLT_exp.
         apply bpow_lt.
-        case (Z.max_spec (mag radix2 (B2R f) - prec) emin)
+        case (Z.max_spec (mag radix2 (B2R f) - prec') emin)
           as [(_, Hm)|(_, Hm)]; rewrite Hm.
         apply emin_lt_emax.
-        apply (Zplus_lt_reg_r _ _ prec); ring_simplify.
-        assert (mag radix2 (B2R f) <= emax)%Z;
-          [|now unfold Prec_gt_0 in prec_gt_0_; lia].
+        apply (Zplus_lt_reg_r _ _ prec'); ring_simplify.
+        assert (mag radix2 (B2R f) <= emax)%Z. 2: lia.
         apply mag_le_bpow; [|now apply abs_B2R_lt_emax].
         now unfold f, B2R; apply F2R_neq_0; case sx. }
     apply generic_format_bpow, Z.max_lub.
-    * unfold Prec_gt_0 in prec_gt_0_; lia.
+    * lia.
     * apply Z.le_max_r.
   + now unfold f, B2R; apply F2R_neq_0; case sx. }
 destruct (Bulp_correct x Fx) as [H4 [H5 H6]].
@@ -3275,7 +3272,7 @@ Theorem Bsucc_correct :
 Proof.
 intros [sx|sx| | [|] mx ex Bx] Hx ; try easy ; clear Hx.
 - simpl.
-  change fexp with (FLT_exp emin prec).
+  change fexp with (FLT_exp emin prec').
   rewrite succ_0, ulp_FLT_0 by easy.
   rewrite Rlt_bool_true.
   repeat split ; cycle 1.
@@ -3322,8 +3319,8 @@ intros [sx|sx| | [|] mx ex Bx] Hx ; try easy ; clear Hx.
     split.
       now apply F2R_gt_0.
     rewrite F2R_bpow.
-    change fexp with (FLT_exp emin prec).
-    destruct (ulp_FLT_pred_pos radix2 emin prec (F2R (Float radix2 (Zpos mx) ex))) as [Hu|[Hu1 Hu2]].
+    change fexp with (FLT_exp emin prec').
+    destruct (ulp_FLT_pred_pos radix2 emin prec' (F2R (Float radix2 (Zpos mx) ex))) as [Hu|[Hu1 Hu2]].
     * apply (generic_format_B2R (B754_finite false mx ex Bx)).
     * now apply F2R_ge_0.
     * rewrite Hu.
@@ -3499,7 +3496,7 @@ assert (B2R (Bpred_pos' x) = pred_pos radix2 fexp (B2R x) /\
   assert (Fbpowxr : generic_format radix2 fexp
                       (bpow radix2 (fexp (mag radix2 xr - 1)))).
   { apply generic_format_bpow, Z.max_lub.
-    - unfold Prec_gt_0 in prec_gt_0_; lia.
+    - lia.
     - apply Z.le_max_r. }
   assert (H : Rlt_bool (Rabs
                (round radix2 fexp (round_mode mode_NE)
@@ -3509,12 +3506,12 @@ assert (B2R (Bpred_pos' x) = pred_pos radix2 fexp (B2R x) /\
       [|apply valid_rnd_round_mode|apply Fbpowxr].
     rewrite Rabs_pos_eq; [|apply bpow_ge_0]; apply bpow_lt.
     apply Z.max_lub_lt. 2: apply emin_lt_emax.
-    apply (Zplus_lt_reg_r _ _ (prec + 1)); ring_simplify.
+    apply (Zplus_lt_reg_r _ _ (prec' + 1)); ring_simplify.
     rewrite Z.add_1_r; apply Zle_lt_succ, mag_le_bpow.
     - exact Nzxr.
     - apply (Rlt_le_trans _ (bpow radix2 emax)).
       + change xr with (B2R x'); apply abs_B2R_lt_emax.
-      + apply bpow_le; unfold Prec_gt_0 in prec_gt_0_; lia. }
+      + apply bpow_le; lia. }
   set (d := if (mx~0 =? _)%positive then _ else _).
   assert (Hminus := Bminus_correct mode_NE x' d (eq_refl _)).
   assert (Fd : is_finite d = true).
@@ -3536,7 +3533,7 @@ assert (B2R (Bpred_pos' x) = pred_pos radix2 fexp (B2R x) /\
       rewrite round_generic; [|now apply valid_rnd_N|now simpl].
       apply (Rle_trans _ (bpow radix2 (mag radix2 xr - 1))).
       + apply bpow_le, Z.max_lub.
-        * unfold Prec_gt_0 in prec_gt_0_; lia.
+        * lia.
         * apply (Zplus_le_reg_r _ _ 1); ring_simplify.
           apply mag_ge_bpow.
           replace (_ - 1)%Z with emin by ring.
@@ -3575,18 +3572,17 @@ assert (B2R (Bpred_pos' x) = pred_pos radix2 fexp (B2R x) /\
       change xr with (B2R x') in Nzxr; lra.
     * now unfold pred_pos; rewrite Req_bool_true.
   + exfalso; apply Hpred.
-    assert (Hmx : IZR (Z.pos mx) = bpow radix2 (prec - 1)).
+    assert (Hmx : IZR (Z.pos mx) = bpow radix2 (prec' - 1)).
     { apply (Rmult_eq_reg_l 2); [|lra]; rewrite <-mult_IZR.
       change (2 * Z.pos mx)%Z with (Z.pos mx~0); rewrite Hd.
       rewrite shift_pos_correct, Z.mul_1_r.
-      change (IZR (Z.pow_pos _ _)) with (bpow radix2 (Z.pos (Z.to_pos prec))).
-      rewrite Z2Pos.id; [|exact prec_gt_0_].
+      change (IZR (Z.pow_pos _ _)) with (bpow radix2 prec').
       change 2%R with (bpow radix2 1); rewrite <-bpow_plus.
       f_equal; ring. }
     unfold x' at 1; unfold B2R at 1; unfold F2R; simpl.
     rewrite Hmx, <-bpow_plus; f_equal.
     apply (Z.add_reg_l 1); ring_simplify; symmetry; apply mag_unique_pos.
-    unfold F2R; simpl; rewrite Hmx, <-bpow_plus; split.
+    unfold F2R, Fnum, Fexp; rewrite Hmx, <-bpow_plus; split.
     * right; f_equal; ring.
     * apply bpow_lt; lia.
   + rewrite (proj1 Hulp).
@@ -3595,7 +3591,7 @@ assert (B2R (Bpred_pos' x) = pred_pos radix2 fexp (B2R x) /\
       [|rewrite H; clear H].
     { unfold ulp; rewrite Req_bool_false; [|now simpl].
       unfold cexp; f_equal.
-      assert (H : (mag radix2 (B2R x') <= emin + prec)%Z).
+      assert (H : (mag radix2 (B2R x') <= emin + prec')%Z).
       { assert (Hcm : canonical_mantissa mx ex = true).
         { now generalize Bx; unfold bounded; rewrite Bool.andb_true_iff. }
         apply (canonical_canonical_mantissa false) in Hcm.
@@ -3603,9 +3599,7 @@ assert (B2R (Bpred_pos' x) = pred_pos radix2 fexp (B2R x) /\
         change (F2R _) with (B2R x'); intro Hex.
         apply Z.nlt_ge; intro H'; apply Hd.
         apply Pos2Z.inj_pos; rewrite shift_pos_correct, Z.mul_1_r.
-        apply eq_IZR; change (IZR (Z.pow_pos _ _))
-          with (bpow radix2 (Z.pos (Z.to_pos prec))).
-        rewrite Z2Pos.id; [|exact prec_gt_0_].
+        apply eq_IZR; change (IZR (Z.pow_pos _ _)) with (bpow radix2 prec').
         change (Z.pos mx~0) with (2 * Z.pos mx)%Z.
         rewrite Z.mul_comm, mult_IZR.
         apply (Rmult_eq_reg_r (bpow radix2 (ex - 1)));
@@ -3697,7 +3691,6 @@ destruct x as [sx|sx| |sx mx ex Bx] ; try easy.
   unfold fexp.
   rewrite Z.max_r.
   apply Z.le_refl.
-  generalize (prec_gt_0 prec).
   lia. }
 set (x := B754_finite sx mx ex Bx).
 assert (H:
@@ -3809,23 +3802,23 @@ Arguments Bltb {prec} {emax}.
 Arguments Bleb {prec} {emax}.
 Arguments Bopp {prec} {emax}.
 Arguments Babs {prec} {emax}.
-Arguments Bone {prec} {emax} {prec_gt_0_} {prec_lt_emax_}.
-Arguments Bmax_float {prec} {emax} {prec_gt_0_} {prec_lt_emax_}.
+Arguments Bone {prec} {emax} {prec_lt_emax_}.
+Arguments Bmax_float {prec} {emax} {prec_lt_emax_}.
 
-Arguments Bplus {prec} {emax} {prec_gt_0_} {prec_lt_emax_}.
-Arguments Bminus {prec} {emax} {prec_gt_0_} {prec_lt_emax_}.
-Arguments Bmult {prec} {emax} {prec_gt_0_} {prec_lt_emax_}.
-Arguments Bfma {prec} {emax} {prec_gt_0_} {prec_lt_emax_}.
-Arguments Bdiv {prec} {emax} {prec_gt_0_} {prec_lt_emax_}.
-Arguments Bsqrt {prec} {emax} {prec_gt_0_} {prec_lt_emax_}.
+Arguments Bplus {prec} {emax} {prec_lt_emax_}.
+Arguments Bminus {prec} {emax} {prec_lt_emax_}.
+Arguments Bmult {prec} {emax} {prec_lt_emax_}.
+Arguments Bfma {prec} {emax} {prec_lt_emax_}.
+Arguments Bdiv {prec} {emax} {prec_lt_emax_}.
+Arguments Bsqrt {prec} {emax} {prec_lt_emax_}.
 Arguments Bnearbyint {prec} {emax} {prec_lt_emax_}.
 Arguments Btrunc {prec} {emax}.
 
-Arguments Bldexp {prec} {emax} {prec_gt_0_} {prec_lt_emax_}.
+Arguments Bldexp {prec} {emax} {prec_lt_emax_}.
 Arguments Bnormfr_mantissa {prec} {emax}.
-Arguments Bfrexp {prec} {emax} {prec_gt_0_}.
-Arguments Bulp {prec} {emax} {prec_gt_0_} {prec_lt_emax_}.
-Arguments Bulp' {prec} {emax} {prec_gt_0_} {prec_lt_emax_}.
-Arguments Bsucc {prec} {emax} {prec_gt_0_} {prec_lt_emax_}.
-Arguments Bpred {prec} {emax} {prec_gt_0_} {prec_lt_emax_}.
-Arguments Bpred_pos' {prec} {emax} {prec_gt_0_} {prec_lt_emax_}.
+Arguments Bfrexp {prec} {emax}.
+Arguments Bulp {prec} {emax} {prec_lt_emax_}.
+Arguments Bulp' {prec} {emax} {prec_lt_emax_}.
+Arguments Bsucc {prec} {emax} {prec_lt_emax_}.
+Arguments Bpred {prec} {emax} {prec_lt_emax_}.
+Arguments Bpred_pos' {prec} {emax} {prec_lt_emax_}.

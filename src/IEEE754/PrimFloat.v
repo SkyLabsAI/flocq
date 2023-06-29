@@ -28,7 +28,7 @@ Require Import Zaux BinarySingleNaN.
 (** Conversions from/to Flocq binary_float *)
 
 Definition Prim2B (x : float) : binary_float prec emax :=
-  SF2B (Prim2SF x) (Prim2SF_valid x).
+  @SF2B 53 1024 (Prim2SF x) (Prim2SF_valid x).
 
 Definition B2Prim (x : binary_float prec emax) : float :=
   SF2Prim (B2SF x).
@@ -171,7 +171,7 @@ Qed.
 
 Lemma binary_normalize_equiv m e szero :
   SpecFloat.binary_normalize prec emax m e szero
-  = B2SF (binary_normalize prec emax Hprec Hmax mode_NE m e szero).
+  = B2SF (binary_normalize prec emax Hmax mode_NE m e szero).
 Proof.
 case m as [ | p | p].
 - now simpl.
@@ -317,10 +317,11 @@ replace (SFfrexp _ _ _)
 - case (Prim2B x) as [s|s| |s m e' Hme] ; try easy.
   simpl.
   rewrite B2SF_SF2B.
-  unfold Ffrexp_core_binary, prec.
-  change (digits2_pos m) with (Digits.digits2_pos m).
-  rewrite <-?Pos2Z.inj_leb.
-  now destruct Pos.leb.
+  unfold Ffrexp_core_binary, emax.
+  cbn.
+  case Pos.leb_spec. easy.
+  intros H.
+  now rewrite Z.pos_sub_gt by easy.
 Qed.
 
 Theorem frshiftexp_equiv :
@@ -385,26 +386,26 @@ assert (Hsndfrexp : forall x : binary_float prec emax, snd (SFfrexp prec emax (B
   rewrite Prim2B_B2Prim, Prim2SF_B2Prim.
   intros H H'; generalize (f_equal snd H'); generalize (f_equal snd H); simpl.
   now intros ->. }
-assert (Hldexp : forall x e, SFldexp prec emax (B2SF x) e = B2SF (Bldexp mode_NE x e)).
+assert (Hldexp : forall (x : binary_float prec emax) e, SFldexp prec emax (B2SF x) e = B2SF (Bldexp mode_NE x e)).
 { intros x' e'.
   rewrite <-(Prim2B_B2Prim x'), B2SF_Prim2B, <-Z_ldexp_spec.
   now rewrite <-B2SF_Prim2B, ldexp_equiv. }
-assert (Hulp : forall x, SFulp prec emax (B2SF x) = B2SF (Bulp' x)).
+assert (Hulp : forall x : binary_float prec emax, SFulp prec emax (B2SF x) = B2SF (Bulp' x)).
 { intro x'.
   unfold SFulp, Bulp'.
   now rewrite Hsndfrexp, <-Hldexp. }
-assert (Hpred_pos : forall x, (0 < B2R x)%R -> SFpred_pos prec emax (B2SF x) = B2SF (Bpred_pos' x)).
+assert (Hpred_pos : forall x : binary_float prec emax, (0 < B2R x)%R -> SFpred_pos prec emax (B2SF x) = B2SF (Bpred_pos' x)).
 { intros x' Fx'.
   unfold SFpred_pos, Bpred_pos'.
   rewrite Hsndfrexp.
   set (fe := fexp _ _ _).
-  change (SFone _ _) with (B2SF Bone).
+  change (SFone _ _) with (@B2SF 53 1024 Bone).
   rewrite Hldexp, Hulp.
   case x' as [sx|sx| |sx mx ex Bx]; try easy.
   unfold B2SF at 1.
   set (y := Bldexp _ _ _).
   set (z := Bulp' _).
-  fold (shift_pos (Z.to_pos prec) 1).
+  unfold prec.
   case Pos.eqb.
   - rewrite <-(Prim2B_B2Prim (B754_finite _ _ _ _)).
     rewrite <-(Prim2B_B2Prim y).
@@ -513,7 +514,7 @@ Qed.
 Theorem of_int63_equiv :
   forall i,
   Prim2B (of_uint63 i)
-  = binary_normalize prec emax Hprec Hmax mode_NE (to_Z i) 0 false.
+  = binary_normalize prec emax Hmax mode_NE (to_Z i) 0 false.
 Proof.
 intro i.
 apply B2SF_inj.
