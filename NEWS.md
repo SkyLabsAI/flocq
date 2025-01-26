@@ -1,4 +1,8 @@
+Version 4.2.1
+-------------
+
 * made Coq 8.15 the minimal version and removed the `Int63Compat` and `Nat2Z_compat` layers
+* ensured compatibility from Coq 8.15 to 9.0
 
 Version 4.2.0
 -------------
