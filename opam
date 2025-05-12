@@ -11,7 +11,9 @@ build: [
 ]
 install: ["./remake" "install"]
 depends: [
-  "coq" {>= "8.15"}
+  ("coq" {>= "8.15" & < "8.17"} |
+    ("coq-core" {>= "8.17"} &
+      ("coq-stdlib" | "rocq-stdlib")))
   "conf-autoconf" {build & dev}
   ("conf-g++" {build} | "conf-clang" {build})
 ]

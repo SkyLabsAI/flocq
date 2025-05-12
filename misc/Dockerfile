@@ -23,5 +23,5 @@ RUN opam init -y --no-setup -j4 --bare --disable-sandboxing && \
     opam switch create minimal ocaml-system && \
     opam switch create latest  ocaml-system && \
     opam install -y --switch=minimal $OPAM_PACKAGES coq.8.15.2 && \
-    opam install -y --switch=latest  $OPAM_PACKAGES coq.8.20.0 && \
+    opam install -y --switch=latest  $OPAM_PACKAGES coq-core.9.0.0 rocq-stdlib.9.0.0 && \
     opam clean -a -c -r -s --logs
