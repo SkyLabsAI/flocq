@@ -24,11 +24,13 @@ if test ! "$COQC"; then
 fi
 AC_MSG_RESULT([$COQC])
 
+AC_SUBST(COQVERSION)
+
 AC_MSG_CHECKING(Coq version)
-coq_version=`$COQC -v | grep version | sed -e 's/^.*version \([[0-9.]]*\).*$/\1/'`
-AX_VERSION_GE([$coq_version], 8.15, [],
-  [AC_MSG_ERROR([must be at least 8.15 (you have version $coq_version).])])
-AC_MSG_RESULT($coq_version)
+COQVERSION=`$COQC -v | grep version | sed -e 's/^.*version \([[0-9.]]*\).*$/\1/'`
+AX_VERSION_GE([$COQVERSION], 8.15, [],
+  [AC_MSG_ERROR([must be at least 8.15 (you have version $COQVERSION).])])
+AC_MSG_RESULT($COQVERSION)
 
 AC_ARG_VAR(COQDEP, [Coq dependency analyzer command [coqdep]])
 AC_MSG_CHECKING([for coqdep])

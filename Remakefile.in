@@ -95,7 +95,8 @@ html/index.html: $(OBJS)
 	rm -rf html
 	mkdir -p html
 	@COQDOC@ -toc -interpolate -utf8 -html -g -R src Flocq -d html \
-	  --coqlib_url http://coq.inria.fr/distrib/current/stdlib \
+	  --coqlib_url https://rocq-prover.org/doc/V@COQVERSION@/corelib \
+	  --external https://rocq-prover.org/doc/V@COQVERSION@/stdlib Stdlib \
 	  $(addprefix src/,$(FILES))
 	for f in html/*.html; do
 	  sed -e 's;<a href="index.html">Index</a>;Go back to the <a href="../index.html">Main page</a> or <a href="index.html">Index</a>.;' -i $f
