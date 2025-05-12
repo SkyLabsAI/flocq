@@ -116,7 +116,7 @@ replace (b * ((a / b)%Z + 1) + - a) with (b - (a - (a / b)%Z * b)) by ring.
 rewrite <- mult_IZR, <- minus_IZR.
 rewrite <- Zmod_eq_full by lia.
 cut (0 <= b * q1 - a < 1).
-  cut (0 <= Zmod a b <= b - 1).
+  cut (0 <= Z.modulo a b <= b - 1).
     lra.
   rewrite <- minus_IZR.
   apply IZR_le_le.
