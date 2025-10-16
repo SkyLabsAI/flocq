@@ -53,6 +53,11 @@ if test ! "$COQDOC"; then
 fi
 AC_MSG_RESULT([$COQDOC])
 
+AX_VERSION_GE([$COQVERSION], [9.0],
+  [ COQDEPFLAGS="-worker ''" ],
+  [ COQDEPFLAGS= ])
+AC_SUBST(COQDEPFLAGS)
+
 AC_ARG_VAR(COQEXTRAFLAGS, [extra flags passed to Coq compiler [empty]])
 
 AC_ARG_VAR(COQUSERCONTRIB, [installation directory [`$COQC -where`/user-contrib]])

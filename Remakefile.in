@@ -71,11 +71,11 @@ configure config.status: configure.in
 	./config.status --recheck
 
 %.vo: %.v
-	@COQDEP@ -R src Flocq $< | @REMAKE@ -r $@
+	@COQDEP@ @COQDEPFLAGS@ -R src Flocq $< | @REMAKE@ -r $@
 	@COQC@ @COQEXTRAFLAGS@ -q -R src Flocq $<
 
 examples/%.vo: examples/%.v
-	@COQDEP@ $(LOCAL) -R examples FlocqEx $< | @REMAKE@ -r $@
+	@COQDEP@ @COQDEPFLAGS@ $(LOCAL) -R examples FlocqEx $< | @REMAKE@ -r $@
 	@COQC@ $(LOCAL) -q -R examples FlocqEx $<
 
 $(EOBJS): LOCAL = -R src Flocq
@@ -111,7 +111,7 @@ deps.dot: $(addprefix src/,$(FILES)) Remakefile.in
 	echo '{ rank=same; "Core.FLX"; "Core.FIX"; "Core.Round_NE"; }'
 	echo '{ rank=same; "Core.FLT"; "Core.FTZ"; "Calc.Operations"; }'
 	echo '{ rank=same; "IEEE754.Binary"; "IEEE754.BinarySingleNaN"; }'
-	(cd src ; @COQDEP@ -R . Flocq $(FILES)) |
+	(cd src ; @COQDEP@ @COQDEPFLAGS@ -R . Flocq $(FILES)) |
 	  sed -n -e 's,/,.,g;s/[.]vo.*: [^ ]*[.]v//p' |
 	  while read src dst; do
 	    color=$$(echo "$src" | sed -e 's,Core.*,turquoise,;s,Calc.*,plum,;s,Prop.*,lightcoral,;s,Pff.*,yellow,;s,IEEE754.*,cornflowerblue,;s,Version.*,white,')
