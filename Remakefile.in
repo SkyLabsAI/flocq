@@ -70,12 +70,18 @@ configure config.status: configure.in
 	autoconf
 	./config.status --recheck
 
-%.vo: %.v
-	@COQDEP@ @COQDEPFLAGS@ -R src Flocq $< | @REMAKE@ -r $@
+tools/vdep.ml: tools/vdep.mll
+	@OCAMLLEX@ -o $@ $<
+
+tools/vdep.exe: tools/vdep.ml
+	@OCAMLC@ -o $@ $<
+
+%.vo: %.v | tools/vdep.exe
+	tools/vdep.exe -R src Flocq $< | @REMAKE@ -r $@
 	@COQC@ @COQEXTRAFLAGS@ -q -R src Flocq $<
 
-examples/%.vo: examples/%.v
-	@COQDEP@ @COQDEPFLAGS@ $(LOCAL) -R examples FlocqEx $< | @REMAKE@ -r $@
+examples/%.vo: examples/%.v | tools/vdep.exe
+	tools/vdep.exe $(LOCAL) -R examples FlocqEx $< | @REMAKE@ -r $@
 	@COQC@ $(LOCAL) -q -R examples FlocqEx $<
 
 $(EOBJS): LOCAL = -R src Flocq
@@ -103,7 +109,7 @@ html/index.html: $(OBJS)
 	done
 
 
-deps.dot: $(addprefix src/,$(FILES)) Remakefile.in
+deps.dot: $(addprefix src/,$(FILES)) Remakefile.in | tools/vdep.exe
 	(echo "digraph flocq_deps { pack=true; rank=max;"
 	echo "node [shape=ellipse, style=filled, URL=\"html/Flocq.\N.html\", color=black];"
 	echo '{ rank=same; "Core.Zaux"; "Core.Raux"; }'
@@ -111,8 +117,8 @@ deps.dot: $(addprefix src/,$(FILES)) Remakefile.in
 	echo '{ rank=same; "Core.FLX"; "Core.FIX"; "Core.Round_NE"; }'
 	echo '{ rank=same; "Core.FLT"; "Core.FTZ"; "Calc.Operations"; }'
 	echo '{ rank=same; "IEEE754.Binary"; "IEEE754.BinarySingleNaN"; }'
-	(cd src ; @COQDEP@ @COQDEPFLAGS@ -R . Flocq $(FILES)) |
-	  sed -n -e 's,/,.,g;s/[.]vo.*: [^ ]*[.]v//p' |
+	(cd src ; ../tools/vdep.exe -R . Flocq $(FILES)) |
+	  sed -n -e 's,/,.,g;s/[.]vo.*://p' |
 	  while read src dst; do
 	    color=$$(echo "$src" | sed -e 's,Core.*,turquoise,;s,Calc.*,plum,;s,Prop.*,lightcoral,;s,Pff.*,yellow,;s,IEEE754.*,cornflowerblue,;s,Version.*,white,')
 	    echo "\"$src\" [fillcolor=$color];"

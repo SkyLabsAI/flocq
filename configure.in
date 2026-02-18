@@ -32,16 +32,15 @@ AX_VERSION_GE([$COQVERSION], 8.15, [],
   [AC_MSG_ERROR([must be at least 8.15 (you have version $COQVERSION).])])
 AC_MSG_RESULT($COQVERSION)
 
-AC_ARG_VAR(COQDEP, [Coq dependency analyzer command [coqdep]])
-AC_MSG_CHECKING([for coqdep])
-if test ! "$COQDEP"; then
-   COQDEP=`which ${COQBIN}coqdep`
-   if test ! "$COQDEP"; then
-      AC_MSG_RESULT([not found])
-      AC_MSG_ERROR([missing Coq dependency analyzer])
-   fi
-fi
-AC_MSG_RESULT([$COQDEP])
+AC_ARG_VAR(OCAMLLEX, [OCaml lexer generator [ocamllex]])
+AC_MSG_CHECKING([for ocamllex])
+if test ! "$OCAMLLEX"; then OCAMLLEX=`which ocamllex`; fi
+AC_MSG_RESULT([$OCAMLLEX])
+
+AC_ARG_VAR(OCAMLC, [OCaml compiler [ocamlc]])
+AC_MSG_CHECKING([for ocamlc])
+if test ! "$OCAMLC"; then OCAMLC=`which ocamlc`; fi
+AC_MSG_RESULT([$OCAMLC])
 
 AC_ARG_VAR(COQDOC, [Coq documentation generator command [coqdoc]])
 AC_MSG_CHECKING([for coqdoc])
@@ -52,11 +51,6 @@ if test ! "$COQDOC"; then
    fi
 fi
 AC_MSG_RESULT([$COQDOC])
-
-AX_VERSION_GE([$COQVERSION], [9.0],
-  [ COQDEPFLAGS="-worker ''" ],
-  [ COQDEPFLAGS= ])
-AC_SUBST(COQDEPFLAGS)
 
 AC_ARG_VAR(COQEXTRAFLAGS, [extra flags passed to Coq compiler [empty]])
 

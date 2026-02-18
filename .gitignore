@@ -16,11 +16,14 @@
 /html/
 /public/
 /src/Version.v
+/tools/vdep.ml
 
+*.exe
 *.vo
 *.vos
 *.vok
 *.glob
+*.cm?*
 .*.aux
 .lia.cache
 .nra.cache
