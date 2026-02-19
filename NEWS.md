@@ -1,3 +1,8 @@
+Version 4.2.2
+-------------
+
+* ensured compatibility with Coq Stdlib up to 9.1.0
+
 Version 4.2.1
 -------------
 

@@ -15,6 +15,7 @@ depends: [
     ("coq-core" {>= "8.17"} &
       ("coq-stdlib" | "rocq-stdlib")))
   "conf-autoconf" {build & dev}
+  "ocaml" {build}
   ("conf-g++" {build} | "conf-clang" {build})
 ]
 tags: [
