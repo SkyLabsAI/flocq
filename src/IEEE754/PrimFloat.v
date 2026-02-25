@@ -84,8 +84,6 @@ Qed.
 
 Local Instance Hprec : FLX.Prec_gt_0 prec := eq_refl _.
 
-Local Instance Hmax : Prec_lt_emax prec emax := eq_refl _.
-
 (** Equivalence between prim_float and Flocq binary_float operations *)
 
 Theorem opp_equiv : forall x, Prim2B (- x) = Bopp (Prim2B x).
@@ -171,7 +169,7 @@ Qed.
 
 Lemma binary_normalize_equiv m e szero :
   SpecFloat.binary_normalize prec emax m e szero
-  = B2SF (binary_normalize prec emax Hmax mode_NE m e szero).
+  = B2SF (binary_normalize prec emax mode_NE m e szero).
 Proof.
 case m as [ | p | p].
 - now simpl.
@@ -317,7 +315,8 @@ replace (SFfrexp _ _ _)
 - case (Prim2B x) as [s|s| |s m e' Hme] ; try easy.
   simpl.
   rewrite B2SF_SF2B.
-  unfold Ffrexp_core_binary, emax.
+  unfold Ffrexp_core_binary, emax, prec.
+  rewrite <- ?Pos2Z.inj_leb.
   cbn.
   case Pos.leb_spec. easy.
   intros H.
@@ -405,7 +404,7 @@ assert (Hpred_pos : forall x : binary_float prec emax, (0 < B2R x)%R -> SFpred_p
   unfold B2SF at 1.
   set (y := Bldexp _ _ _).
   set (z := Bulp' _).
-  unfold prec.
+  unfold prec, shift_pos.
   case Pos.eqb.
   - rewrite <-(Prim2B_B2Prim (B754_finite _ _ _ _)).
     rewrite <-(Prim2B_B2Prim y).
@@ -514,7 +513,7 @@ Qed.
 Theorem of_int63_equiv :
   forall i,
   Prim2B (of_uint63 i)
-  = binary_normalize prec emax Hmax mode_NE (to_Z i) 0 false.
+  = binary_normalize prec emax mode_NE (to_Z i) 0 false.
 Proof.
 intro i.
 apply B2SF_inj.

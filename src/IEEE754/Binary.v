@@ -149,21 +149,21 @@ Variable prec : Z.
 Variable emax : Z.
 Notation prec' := (Z.pos (Z.to_pos prec)).
 Instance prec_gt_0_ : Prec_gt_0 prec'. Proof. easy. Qed.
-Context (prec_lt_emax_ : Prec_lt_emax prec' emax).
+Notation emax' := (emax' emax).
 
-Notation emin := (emin prec' emax) (only parsing).
-Notation fexp := (fexp prec' emax) (only parsing).
+Notation emin := (emin prec' emax') (only parsing).
+Notation fexp := (fexp prec' emax') (only parsing).
 Instance fexp_correct : Valid_exp fexp := FLT_exp_valid emin prec'.
 Instance fexp_monotone : Monotone_exp fexp := FLT_exp_monotone emin prec'.
 
-Notation canonical_mantissa := (canonical_mantissa prec' emax).
+Notation canonical_mantissa := (canonical_mantissa prec' emax').
 
-Notation bounded := (SpecFloat.bounded prec' emax).
+Notation bounded := (SpecFloat.bounded prec' emax').
 
 Definition nan_pl pl :=
   Zlt_bool (Zpos (digits2_pos pl)) prec'.
 
-Notation valid_binary_SF := (valid_binary prec' emax).
+Notation valid_binary_SF := (valid_binary prec' emax').
 
 Definition valid_binary x :=
   match x with
@@ -800,7 +800,7 @@ Theorem bounded_le_emax_minus_prec :
   forall mx ex,
   bounded mx ex = true ->
   (F2R (Float radix2 (Zpos mx) ex)
-   <= bpow radix2 emax - bpow radix2 (emax - prec'))%R.
+   <= bpow radix2 emax' - bpow radix2 (emax' - prec'))%R.
 Proof.
 now apply BinarySingleNaN.bounded_le_emax_minus_prec.
 Qed.
@@ -808,7 +808,7 @@ Qed.
 Theorem bounded_lt_emax :
   forall mx ex,
   bounded mx ex = true ->
-  (F2R (Float radix2 (Zpos mx) ex) < bpow radix2 emax)%R.
+  (F2R (Float radix2 (Zpos mx) ex) < bpow radix2 emax')%R.
 Proof.
 now apply bounded_lt_emax.
 Qed.
@@ -823,7 +823,7 @@ Qed.
 
 Theorem abs_B2R_le_emax_minus_prec :
   forall x,
-  (Rabs (B2R x) <= bpow radix2 emax - bpow radix2 (emax - prec'))%R.
+  (Rabs (B2R x) <= bpow radix2 emax' - bpow radix2 (emax' - prec'))%R.
 Proof.
 intros x.
 rewrite <- B2R_B2BSN.
@@ -832,7 +832,7 @@ Qed.
 
 Theorem abs_B2R_lt_emax :
   forall x,
-  (Rabs (B2R x) < bpow radix2 emax)%R.
+  (Rabs (B2R x) < bpow radix2 emax')%R.
 Proof.
 intros x.
 rewrite <- B2R_B2BSN.
@@ -853,7 +853,7 @@ Qed.
 Theorem bounded_canonical_lt_emax :
   forall mx ex,
   canonical radix2 fexp (Float radix2 (Zpos mx) ex) ->
-  (F2R (Float radix2 (Zpos mx) ex) < bpow radix2 emax)%R ->
+  (F2R (Float radix2 (Zpos mx) ex) < bpow radix2 emax')%R ->
   bounded mx ex = true.
 Proof.
 intros mx ex.
@@ -862,7 +862,7 @@ Qed.
 
 (** Truncation *)
 
-Notation shr_fexp := (shr_fexp prec' emax) (only parsing).
+Notation shr_fexp := (shr_fexp prec' emax') (only parsing).
 
 Theorem shr_fexp_truncate :
   forall m e l,
@@ -902,14 +902,14 @@ Theorem binary_round_aux_correct' :
   (ex <= cexp radix2 fexp x)%Z ->
   let z := binary_round_aux mode (Rlt_bool x 0) mx ex lx in
   valid_binary z = true /\
-  if Rlt_bool (Rabs (round radix2 fexp (round_mode mode) x)) (bpow radix2 emax) then
+  if Rlt_bool (Rabs (round radix2 fexp (round_mode mode) x)) (bpow radix2 emax') then
     FF2R radix2 z = round radix2 fexp (round_mode mode) x /\
     is_finite_FF z = true /\ sign_FF z = Rlt_bool x 0
   else
     z = binary_overflow mode (Rlt_bool x 0).
 Proof.
 intros mode x mx ex lx Px Bx Ex.
-generalize (binary_round_aux_correct' prec emax _ mode x mx ex lx Px Bx Ex).
+generalize (binary_round_aux_correct' prec emax mode x mx ex lx Px Bx Ex).
 unfold binary_round_aux.
 destruct (Rlt_bool (Rabs _) _).
 - now destruct BinarySingleNaN.binary_round_aux as [sz|sz| |sz mz ez].
@@ -926,14 +926,14 @@ Theorem binary_round_aux_correct :
   (ex <= fexp (Zdigits radix2 (Zpos mx) + ex))%Z ->
   let z := binary_round_aux mode (Rlt_bool x 0) (Zpos mx) ex lx in
   valid_binary z = true /\
-  if Rlt_bool (Rabs (round radix2 fexp (round_mode mode) x)) (bpow radix2 emax) then
+  if Rlt_bool (Rabs (round radix2 fexp (round_mode mode) x)) (bpow radix2 emax') then
     FF2R radix2 z = round radix2 fexp (round_mode mode) x /\
     is_finite_FF z = true /\ sign_FF z = Rlt_bool x 0
   else
     z = binary_overflow mode (Rlt_bool x 0).
 Proof.
 intros mode x mx ex lx Bx Ex.
-generalize (binary_round_aux_correct prec emax _ mode x mx ex lx Bx Ex).
+generalize (binary_round_aux_correct prec emax mode x mx ex lx Bx Ex).
 unfold binary_round_aux.
 destruct (Rlt_bool (Rabs _) _).
 - now destruct BinarySingleNaN.binary_round_aux as [sz|sz| |sz mz ez].
@@ -951,7 +951,7 @@ Definition Bmult mult_nan m x y :=
 
 Theorem Bmult_correct :
   forall mult_nan m x y,
-  if Rlt_bool (Rabs (round radix2 fexp (round_mode m) (B2R x * B2R y))) (bpow radix2 emax) then
+  if Rlt_bool (Rabs (round radix2 fexp (round_mode m) (B2R x * B2R y))) (bpow radix2 emax') then
     B2R (Bmult mult_nan m x y) = round radix2 fexp (round_mode m) (B2R x * B2R y) /\
     is_finite (Bmult mult_nan m x y) = andb (is_finite x) (is_finite y) /\
     (is_nan (Bmult mult_nan m x y) = false ->
@@ -960,7 +960,7 @@ Theorem Bmult_correct :
     B2FF (Bmult mult_nan m x y) = binary_overflow m (xorb (Bsign x) (Bsign y)).
 Proof.
 intros mult_nan mode x y.
-generalize (Bmult_correct prec emax _ mode (B2BSN x) (B2BSN y)).
+generalize (Bmult_correct prec emax mode (B2BSN x) (B2BSN y)).
 replace (BinarySingleNaN.Bmult _ _ _) with (B2BSN (Bmult mult_nan mode x y)) by apply B2BSN_BSN2B.
 intros H.
 destruct x as [sx|sx|sx plx Hplx|sx mx ex Hx] ;
@@ -998,7 +998,7 @@ Theorem binary_round_correct :
   let z := binary_round m sx mx ex in
   valid_binary z = true /\
   let x := F2R (Float radix2 (cond_Zopp sx (Zpos mx)) ex) in
-  if Rlt_bool (Rabs (round radix2 fexp (round_mode m) x)) (bpow radix2 emax) then
+  if Rlt_bool (Rabs (round radix2 fexp (round_mode m) x)) (bpow radix2 emax') then
     FF2R radix2 z = round radix2 fexp (round_mode m) x /\
     is_finite_FF z = true /\
     sign_FF z = sx
@@ -1006,7 +1006,7 @@ Theorem binary_round_correct :
     z = binary_overflow m sx.
 Proof.
 intros mode sx mx ex.
-generalize (binary_round_correct prec emax _ mode sx mx ex).
+generalize (binary_round_correct prec emax mode sx mx ex).
 simpl.
 unfold binary_round.
 destruct Rlt_bool.
@@ -1019,11 +1019,11 @@ destruct Rlt_bool.
 Qed.
 
 Definition binary_normalize mode m e szero :=
-  BSN2B' _ (is_nan_binary_normalize prec emax _ mode m e szero).
+  BSN2B' _ (is_nan_binary_normalize prec emax mode m e szero).
 
 Theorem binary_normalize_correct :
   forall m mx ex szero,
-  if Rlt_bool (Rabs (round radix2 fexp (round_mode m) (F2R (Float radix2 mx ex)))) (bpow radix2 emax) then
+  if Rlt_bool (Rabs (round radix2 fexp (round_mode m) (F2R (Float radix2 mx ex)))) (bpow radix2 emax') then
     B2R (binary_normalize m mx ex szero) = round radix2 fexp (round_mode m) (F2R (Float radix2 mx ex)) /\
     is_finite (binary_normalize m mx ex szero) = true /\
     Bsign (binary_normalize m mx ex szero) =
@@ -1036,8 +1036,8 @@ Theorem binary_normalize_correct :
     B2FF (binary_normalize m mx ex szero) = binary_overflow m (Rlt_bool (F2R (Float radix2 mx ex)) 0).
 Proof.
 intros mode mx ex szero.
-generalize (binary_normalize_correct prec emax _ mode mx ex szero).
-replace (BinarySingleNaN.binary_normalize _ _ _ _ _ _ _) with (B2BSN (binary_normalize mode mx ex szero)) by apply B2BSN_BSN2B'.
+generalize (binary_normalize_correct prec emax mode mx ex szero).
+replace (BinarySingleNaN.binary_normalize _ _ _ _ _ _) with (B2BSN (binary_normalize mode mx ex szero)) by apply B2BSN_BSN2B'.
 simpl.
 destruct Rlt_bool.
 - now destruct binary_normalize.
@@ -1055,7 +1055,7 @@ Theorem Bplus_correct :
   forall plus_nan m x y,
   is_finite x = true ->
   is_finite y = true ->
-  if Rlt_bool (Rabs (round radix2 fexp (round_mode m) (B2R x + B2R y))) (bpow radix2 emax) then
+  if Rlt_bool (Rabs (round radix2 fexp (round_mode m) (B2R x + B2R y))) (bpow radix2 emax') then
     B2R (Bplus plus_nan m x y) = round radix2 fexp (round_mode m) (B2R x + B2R y) /\
     is_finite (Bplus plus_nan m x y) = true /\
     Bsign (Bplus plus_nan m x y) =
@@ -1070,7 +1070,7 @@ Theorem Bplus_correct :
 Proof with auto with typeclass_instances.
 intros plus_nan mode x y Fx Fy.
 rewrite <- is_finite_B2BSN in Fx, Fy.
-generalize (Bplus_correct prec emax _ mode _ _ Fx Fy).
+generalize (Bplus_correct prec emax mode _ _ Fx Fy).
 replace (BinarySingleNaN.Bplus _ _ _) with (B2BSN (Bplus plus_nan mode x y)) by apply B2BSN_BSN2B.
 rewrite 2!B2R_B2BSN.
 rewrite (Bsign_B2BSN x) by (clear -Fx ; now destruct x).
@@ -1092,7 +1092,7 @@ Theorem Bminus_correct :
   forall minus_nan m x y,
   is_finite x = true ->
   is_finite y = true ->
-  if Rlt_bool (Rabs (round radix2 fexp (round_mode m) (B2R x - B2R y))) (bpow radix2 emax) then
+  if Rlt_bool (Rabs (round radix2 fexp (round_mode m) (B2R x - B2R y))) (bpow radix2 emax') then
     B2R (Bminus minus_nan m x y) = round radix2 fexp (round_mode m) (B2R x - B2R y) /\
     is_finite (Bminus minus_nan m x y) = true /\
     Bsign (Bminus minus_nan m x y) =
@@ -1107,7 +1107,7 @@ Theorem Bminus_correct :
 Proof with auto with typeclass_instances.
 intros minus_nan mode x y Fx Fy.
 rewrite <- is_finite_B2BSN in Fx, Fy.
-generalize (Bminus_correct prec emax _ mode _ _ Fx Fy).
+generalize (Bminus_correct prec emax mode _ _ Fx Fy).
 replace (BinarySingleNaN.Bminus _ _ _) with (B2BSN (Bminus minus_nan mode x y)) by apply B2BSN_BSN2B.
 rewrite 2!B2R_B2BSN.
 rewrite (Bsign_B2BSN x) by (clear -Fx ; now destruct x).
@@ -1134,7 +1134,7 @@ Theorem Bfma_correct:
   is_finite y = true ->
   is_finite z = true ->
   let res := (B2R x * B2R y + B2R z)%R in
-  if Rlt_bool (Rabs (round radix2 fexp (round_mode m) res)) (bpow radix2 emax) then
+  if Rlt_bool (Rabs (round radix2 fexp (round_mode m) res)) (bpow radix2 emax') then
     B2R (Bfma fma_nan m x y z) = round radix2 fexp (round_mode m) res /\
     is_finite (Bfma fma_nan m x y z) = true /\
     Bsign (Bfma fma_nan m x y z) =
@@ -1148,7 +1148,7 @@ Theorem Bfma_correct:
 Proof.
 intros fma_nan mode x y z Fx Fy Fz.
 rewrite <- is_finite_B2BSN in Fx, Fy, Fz.
-generalize (Bfma_correct prec emax _ mode _ _ _ Fx Fy Fz).
+generalize (Bfma_correct prec emax mode _ _ _ Fx Fy Fz).
 replace (BinarySingleNaN.Bfma _ _ _ _) with (B2BSN (Bfma fma_nan mode x y z)) by apply B2BSN_BSN2B.
 rewrite 3!B2R_B2BSN.
 cbv zeta.
@@ -1167,7 +1167,7 @@ Definition Bdiv div_nan m x y :=
 Theorem Bdiv_correct :
   forall div_nan m x y,
   B2R y <> 0%R ->
-  if Rlt_bool (Rabs (round radix2 fexp (round_mode m) (B2R x / B2R y))) (bpow radix2 emax) then
+  if Rlt_bool (Rabs (round radix2 fexp (round_mode m) (B2R x / B2R y))) (bpow radix2 emax') then
     B2R (Bdiv div_nan m x y) = round radix2 fexp (round_mode m) (B2R x / B2R y) /\
     is_finite (Bdiv div_nan m x y) = is_finite x /\
     (is_nan (Bdiv div_nan m x y) = false ->
@@ -1177,7 +1177,7 @@ Theorem Bdiv_correct :
 Proof.
 intros div_nan mode x y Zy.
 rewrite <- B2R_B2BSN in Zy.
-generalize (Bdiv_correct prec emax _ mode (B2BSN x) _ Zy).
+generalize (Bdiv_correct prec emax mode (B2BSN x) _ Zy).
 replace (BinarySingleNaN.Bdiv _ _ _) with (B2BSN (Bdiv div_nan mode x y)) by apply B2BSN_BSN2B.
 unfold Rdiv.
 destruct y as [sy|sy|sy ply|sy my ey Hy] ; try now elim Zy.
@@ -1196,13 +1196,14 @@ Definition Bsqrt sqrt_nan m x :=
   BSN2B (sqrt_nan x) (Bsqrt m (B2BSN x)).
 
 Theorem Bsqrt_correct :
+  (prec' < emax)%Z ->
   forall sqrt_nan m x,
   B2R (Bsqrt sqrt_nan m x) = round radix2 fexp (round_mode m) (sqrt (B2R x)) /\
   is_finite (Bsqrt sqrt_nan m x) = match x with B754_zero _ => true | B754_finite false _ _ _ => true | _ => false end /\
   (is_nan (Bsqrt sqrt_nan m x) = false -> Bsign (Bsqrt sqrt_nan m x) = Bsign x).
 Proof.
-intros sqrt_nan mode x.
-generalize (Bsqrt_correct prec emax _ mode (B2BSN x)).
+intros Hemax sqrt_nan mode x.
+generalize (Bsqrt_correct prec emax Hemax mode (B2BSN x)).
 replace (BinarySingleNaN.Bsqrt _ _) with (B2BSN (Bsqrt sqrt_nan mode x)) by apply B2BSN_BSN2B.
 intros H.
 destruct x as [sx|[|]|sx plx Hplx|sx mx ex Hx] ; try easy.
@@ -1215,13 +1216,14 @@ Definition Bnearbyint nearbyint_nan m x :=
   BSN2B (nearbyint_nan x) (Bnearbyint m (B2BSN x)).
 
 Theorem Bnearbyint_correct :
+  (prec' <= emax)%Z ->
   forall nearbyint_nan md x,
   B2R (Bnearbyint nearbyint_nan md x) = round radix2 (FIX_exp 0) (round_mode md) (B2R x) /\
   is_finite (Bnearbyint nearbyint_nan md x) = is_finite x /\
   (is_nan (Bnearbyint nearbyint_nan md x) = false -> Bsign (Bnearbyint nearbyint_nan md x) = Bsign x).
 Proof.
-intros nearbyint_nan mode x.
-generalize (Bnearbyint_correct prec emax _ mode (B2BSN x)).
+intros Hemax nearbyint_nan mode x.
+generalize (Bnearbyint_correct prec emax Hemax mode (B2BSN x)).
 replace (BinarySingleNaN.Bnearbyint _ _) with (B2BSN (Bnearbyint nearbyint_nan mode x)) by apply B2BSN_BSN2B.
 intros H.
 destruct x as [sx|[|]|sx plx Hplx|sx mx ex Hx] ; try easy.
@@ -1231,10 +1233,11 @@ Qed.
 Definition Btrunc x := Btrunc (B2BSN x).
 
 Theorem Btrunc_correct :
+  (prec' <= emax)%Z ->
   forall x,
   IZR (Btrunc x) = round radix2 (FIX_exp 0) Ztrunc (B2R x).
 Proof.
-  intros x.
+  intros Hemax x.
   rewrite <-B2R_B2BSN.
   now apply Btrunc_correct.
 Qed.
@@ -1242,7 +1245,7 @@ Qed.
 (** A few values *)
 
 Definition Bone :=
-  BSN2B' _ (@is_nan_Bone prec emax _).
+  BSN2B' _ (@is_nan_Bone prec emax).
 
 Theorem Bone_correct : B2R Bone = 1%R.
 Proof.
@@ -1301,7 +1304,7 @@ Theorem Bldexp_correct :
   forall m (f : binary_float) e,
   if Rlt_bool
        (Rabs (round radix2 fexp (round_mode m) (B2R f * bpow radix2 e)))
-       (bpow radix2 emax) then
+       (bpow radix2 emax') then
     (B2R (Bldexp m f e)
      = round radix2 fexp (round_mode m) (B2R f * bpow radix2 e))%R /\
     is_finite (Bldexp m f e) = is_finite f /\
@@ -1310,7 +1313,7 @@ Theorem Bldexp_correct :
     B2FF (Bldexp m f e) = binary_overflow m (Bsign f).
 Proof.
 intros mode x e.
-generalize (Bldexp_correct prec emax _ mode (B2BSN x) e).
+generalize (Bldexp_correct prec emax mode (B2BSN x) e).
 replace (BinarySingleNaN.Bldexp _ _ _) with (B2BSN (Bldexp mode x e)) by apply B2BSN_lift.
 rewrite B2R_B2BSN.
 destruct Rlt_bool.
@@ -1383,7 +1386,7 @@ Theorem Bulp_correct :
 Proof.
 intros x Fx.
 rewrite <- is_finite_B2BSN in Fx.
-generalize (Bulp_correct prec emax _ _ Fx).
+generalize (Bulp_correct prec emax _ Fx).
 replace (BinarySingleNaN.Bulp (B2BSN x)) with (B2BSN (Bulp x)) by apply B2BSN_lift.
 rewrite 2!B2R_B2BSN.
 now destruct Bulp.
@@ -1401,7 +1404,7 @@ Defined.
 Lemma Bsucc_correct :
   forall x,
   is_finite x = true ->
-  if Rlt_bool (succ radix2 fexp (B2R x)) (bpow radix2 emax) then
+  if Rlt_bool (succ radix2 fexp (B2R x)) (bpow radix2 emax') then
     B2R (Bsucc x) = succ radix2 fexp (B2R x) /\
     is_finite (Bsucc x) = true /\
     (Bsign (Bsucc x) = Bsign x && is_finite_strict x)%bool
@@ -1410,7 +1413,7 @@ Lemma Bsucc_correct :
 Proof.
 intros x Fx.
 rewrite <- is_finite_B2BSN in Fx.
-generalize (Bsucc_correct prec emax _ _ Fx).
+generalize (Bsucc_correct prec emax _ Fx).
 replace (BinarySingleNaN.Bsucc (B2BSN x)) with (B2BSN (Bsucc x)) by apply B2BSN_lift.
 rewrite 2!B2R_B2BSN.
 destruct Rlt_bool.
@@ -1430,7 +1433,7 @@ Defined.
 Lemma Bpred_correct :
   forall x,
   is_finite x = true ->
-  if Rlt_bool (- bpow radix2 emax) (pred radix2 fexp (B2R x)) then
+  if Rlt_bool (- bpow radix2 emax') (pred radix2 fexp (B2R x)) then
     B2R (Bpred x) = pred radix2 fexp (B2R x) /\
     is_finite (Bpred x) = true /\
     (Bsign (Bpred x) = Bsign x || negb (is_finite_strict x))%bool
@@ -1439,7 +1442,7 @@ Lemma Bpred_correct :
 Proof.
 intros x Fx.
 rewrite <- is_finite_B2BSN in Fx.
-generalize (Bpred_correct prec emax _ _ Fx).
+generalize (Bpred_correct prec emax _ Fx).
 replace (BinarySingleNaN.Bpred (B2BSN x)) with (B2BSN (Bpred x)) by apply B2BSN_lift.
 rewrite 2!B2R_B2BSN.
 destruct Rlt_bool.

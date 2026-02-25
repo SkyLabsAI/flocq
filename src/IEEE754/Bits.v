@@ -134,6 +134,12 @@ Qed.
 
 Hypothesis Hmax : (prec < emax)%Z.
 
+Let emax_emax :
+  Z.max 2 emax = emax.
+Proof.
+lia.
+Qed.
+
 Theorem join_split_bits :
   forall x,
   (0 <= x < Zpower 2 (Z.pos mw + Z.pos ew + 1))%Z ->
@@ -243,8 +249,9 @@ destruct (andb_prop _ _ Hx) as (Hx', _).
 unfold canonical_mantissa in Hx'.
 rewrite Zpos_digits2_pos in Hx'.
 generalize (Zeq_bool_eq _ _ Hx').
-unfold fexp, FLT_exp, emin.
-clear ; lia.
+unfold fexp, FLT_exp, emin, emax'.
+change (Z.pos (Z.to_pos prec)) with prec.
+clear -emax_emax ; lia.
 case Zle_bool_spec ; intros H ;
   [ apply -> Z.le_0_sub in H | apply -> Z.lt_sub_0 in H ] ;
   apply split_join_bits ; try now split.
@@ -268,6 +275,7 @@ destruct (andb_prop _ _ Hx) as (_, Hx').
 unfold emin.
 replace (2 ^ Z.pos ew)%Z with (2 * emax)%Z.
 generalize (Zle_bool_imp_le _ _ Hx').
+unfold emax'.
 clear ; lia.
 apply sym_eq.
 rewrite (Zsucc_pred (Z.pos ew)).
@@ -315,10 +323,12 @@ intros [sx|sx|sx pl pl_range|sx mx ex H].
       unfold emin in A.
       clear -A ; lia.
     * split.
-      unfold emin in A |- * ; clear -A ; lia.
+      unfold emin, emax' in A |- * ; clear -A ; lia.
       replace (Z.pos ew) with ((Z.pos ew - 1) + 1)%Z by ring.
       rewrite Zpower_plus by (clear ; lia).
-      unfold emin, emax in *.
+      unfold emax' in B.
+      rewrite emax_emax in B.
+      unfold emin, emax', emax in B |- *.
       change (2^1)%Z with 2%Z.
       clear -B ; lia.
   + apply -> Z.lt_sub_0 in H.
@@ -371,6 +381,7 @@ fold emin.
 rewrite mag_F2R_Zdigits. 2: discriminate.
 unfold Fexp, FLT_exp.
 apply sym_eq.
+unfold emax' ; rewrite emax_emax.
 apply Zmax_right.
 clear -H.
 unfold prec ; lia.
@@ -381,6 +392,7 @@ rewrite mag_bpow.
 rewrite mag_F2R_Zdigits. 2: discriminate.
 unfold emin, prec.
 apply Zlt_not_le.
+unfold emax' ; rewrite emax_emax.
 cut (0 < emax)%Z. clear -H ; lia.
 apply (Zpower_gt_0 radix2).
 clear ; lia.
@@ -440,7 +452,7 @@ apply Zmax_left.
 revert He1.
 fold ex.
 cut (0 <= ex)%Z.
-unfold emin.
+unfold emin, emax' ; rewrite emax_emax.
 clear ; intros H1 H2 ; lia.
 eapply Z_mod_lt.
 apply Z.lt_gt.
@@ -460,6 +472,7 @@ revert He2.
 set (ex := ((x / 2 ^ Z.pos mw) mod 2 ^ Z.pos ew)%Z).
 cut (ex < 2 ^ Z.pos ew)%Z.
 replace (2 ^ Z.pos ew)%Z with (2 * emax)%Z.
+unfold emax' ; rewrite emax_emax.
 clear ; intros H1 H2 ; lia.
 replace (Z.pos ew) with (1 + (Z.pos ew - 1))%Z by ring.
 rewrite Zpower_exp.
@@ -511,6 +524,7 @@ destruct (andb_prop _ _ Bx) as (_, H1).
 generalize (Zle_bool_imp_le _ _ H1).
 unfold emin.
 replace (2 ^ Z.pos ew)%Z with (2 * emax)%Z.
+unfold emax' ; rewrite emax_emax.
 clear ; lia.
 replace (Z.pos ew) with (1 + (Z.pos ew - 1))%Z by ring.
 rewrite Zpower_exp.
@@ -522,9 +536,8 @@ generalize (Zeq_bool_eq _ _ H1).
 rewrite Zpos_digits2_pos.
 unfold FLT_exp, emin.
 generalize (Zdigits radix2 (Zpos mx)).
-clear.
-unfold fexp, emin.
-intros ; lia.
+unfold fexp, emin, emax' ; rewrite emax_emax.
+clear ; lia.
 (* . *)
 rewrite Zeq_bool_true. 2: apply refl_equal.
 simpl.
@@ -536,9 +549,8 @@ unfold FLT_exp, emin, prec.
 apply -> Z.lt_sub_0 in Hm.
 generalize (Zdigits_le_Zpower radix2 _ (Zpos mx) Hm).
 generalize (Zdigits radix2 (Zpos mx)).
-clear.
-unfold fexp, emin.
-intros ; lia.
+unfold fexp, emin, emax' ; rewrite emax_emax.
+clear ; lia.
 Qed.
 
 Theorem bits_of_binary_float_of_bits :
@@ -642,16 +654,16 @@ Definition ternop_nan_pl32 (f1 f2 f3 : binary32) : { nan : binary32 | is_nan 24 
 Definition b32_erase : binary32 -> binary32 := erase 24 128.
 Definition b32_opp : binary32 -> binary32 := Bopp 24 128 unop_nan_pl32.
 Definition b32_abs : binary32 -> binary32 := Babs 24 128 unop_nan_pl32.
-Definition b32_pred : binary32 -> binary32 := Bpred _ _ Hprec_emax.
-Definition b32_succ : binary32 -> binary32 := Bsucc _ _ Hprec_emax.
-Definition b32_sqrt : mode -> binary32 -> binary32 := Bsqrt  _ _ Hprec_emax unop_nan_pl32.
+Definition b32_pred : binary32 -> binary32 := Bpred _ _.
+Definition b32_succ : binary32 -> binary32 := Bsucc _ _.
+Definition b32_sqrt : mode -> binary32 -> binary32 := Bsqrt _ _ unop_nan_pl32.
 
-Definition b32_plus :  mode -> binary32 -> binary32 -> binary32 := Bplus  _ _ Hprec_emax binop_nan_pl32.
-Definition b32_minus : mode -> binary32 -> binary32 -> binary32 := Bminus _ _ Hprec_emax binop_nan_pl32.
-Definition b32_mult :  mode -> binary32 -> binary32 -> binary32 := Bmult  _ _ Hprec_emax binop_nan_pl32.
-Definition b32_div :   mode -> binary32 -> binary32 -> binary32 := Bdiv   _ _ Hprec_emax binop_nan_pl32.
+Definition b32_plus :  mode -> binary32 -> binary32 -> binary32 := Bplus  _ _ binop_nan_pl32.
+Definition b32_minus : mode -> binary32 -> binary32 -> binary32 := Bminus _ _ binop_nan_pl32.
+Definition b32_mult :  mode -> binary32 -> binary32 -> binary32 := Bmult  _ _ binop_nan_pl32.
+Definition b32_div :   mode -> binary32 -> binary32 -> binary32 := Bdiv   _ _ binop_nan_pl32.
 
-Definition b32_fma :   mode -> binary32 -> binary32 -> binary32 -> binary32 := Bfma _ _ Hprec_emax ternop_nan_pl32.
+Definition b32_fma :   mode -> binary32 -> binary32 -> binary32 -> binary32 := Bfma _ _ ternop_nan_pl32.
 
 Definition b32_compare : binary32 -> binary32 -> option comparison := Bcompare 24 128.
 Definition b32_of_bits : Z -> binary32 := binary_float_of_bits 23 8 (refl_equal _).
@@ -704,16 +716,16 @@ Definition ternop_nan_pl64 (f1 f2 f3 : binary64) : { nan : binary64 | is_nan 53 
 Definition b64_erase : binary64 -> binary64 := erase 53 1024.
 Definition b64_opp : binary64 -> binary64 := Bopp 53 1024 unop_nan_pl64.
 Definition b64_abs : binary64 -> binary64 := Babs 53 1024 unop_nan_pl64.
-Definition b64_pred : binary64 -> binary64 := Bpred _ _ Hprec_emax.
-Definition b64_succ : binary64 -> binary64 := Bsucc _ _ Hprec_emax.
-Definition b64_sqrt : mode -> binary64 -> binary64 := Bsqrt _ _ Hprec_emax unop_nan_pl64.
+Definition b64_pred : binary64 -> binary64 := Bpred _ _.
+Definition b64_succ : binary64 -> binary64 := Bsucc _ _.
+Definition b64_sqrt : mode -> binary64 -> binary64 := Bsqrt _ _ unop_nan_pl64.
 
-Definition b64_plus  : mode -> binary64 -> binary64 -> binary64 := Bplus  _ _ Hprec_emax binop_nan_pl64.
-Definition b64_minus : mode -> binary64 -> binary64 -> binary64 := Bminus _ _ Hprec_emax binop_nan_pl64.
-Definition b64_mult  : mode -> binary64 -> binary64 -> binary64 := Bmult  _ _ Hprec_emax binop_nan_pl64.
-Definition b64_div   : mode -> binary64 -> binary64 -> binary64 := Bdiv   _ _ Hprec_emax binop_nan_pl64.
+Definition b64_plus  : mode -> binary64 -> binary64 -> binary64 := Bplus  _ _ binop_nan_pl64.
+Definition b64_minus : mode -> binary64 -> binary64 -> binary64 := Bminus _ _ binop_nan_pl64.
+Definition b64_mult  : mode -> binary64 -> binary64 -> binary64 := Bmult  _ _ binop_nan_pl64.
+Definition b64_div   : mode -> binary64 -> binary64 -> binary64 := Bdiv   _ _ binop_nan_pl64.
 
-Definition b64_fma :   mode -> binary64 -> binary64 -> binary64 -> binary64 := Bfma _ _ Hprec_emax ternop_nan_pl64.
+Definition b64_fma :   mode -> binary64 -> binary64 -> binary64 -> binary64 := Bfma _ _ ternop_nan_pl64.
 
 Definition b64_compare : binary64 -> binary64 -> option comparison := Bcompare 53 1024.
 Definition b64_of_bits : Z -> binary64 := binary_float_of_bits 52 11 (refl_equal _).
