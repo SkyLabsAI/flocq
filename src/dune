@@ -1,0 +1,13 @@
+(include_subdirs qualified)
+(rocq.theory
+ (name Flocq)
+ (package rocq-flocq)
+ (flags :standard -w -deprecated -w -unused-pattern-matching-variable)
+ (theories Stdlib))
+
+(rule
+ (target Version.v)
+ (deps Version.v.in)
+ (action
+  (with-stdout-to %{target}
+   (run sed "s/VERSION_INFO/0.0.0/g" %{deps}))))
