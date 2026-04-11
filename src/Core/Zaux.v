@@ -17,8 +17,8 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 COPYING file for more details.
 *)
 
-From Coq Require Import ZArith Lia Zquot.
-From Coq Require SpecFloat.
+From Stdlib Require Import ZArith Lia Zquot.
+From Stdlib Require SpecFloat.
 
 Notation cond_Zopp := SpecFloat.cond_Zopp (only parsing).
 Notation iter_pos := SpecFloat.iter_pos (only parsing).

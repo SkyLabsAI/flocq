@@ -19,7 +19,7 @@ COPYING file for more details.
 
 (** * IEEE-754 encoding of binary floating-point data *)
 
-From Coq Require Import ZArith Reals Lia SpecFloat.
+From Stdlib Require Import ZArith Reals Lia SpecFloat.
 
 Require Import Core BinarySingleNaN Binary.
 

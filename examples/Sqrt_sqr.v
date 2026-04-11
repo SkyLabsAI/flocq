@@ -15,7 +15,7 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 COPYING file for more details.
 *)
 
-From Coq Require Import Reals Psatz.
+From Stdlib Require Import Reals Psatz.
 From Flocq Require Import Core.
 From Interval Require Import Tactic.
 

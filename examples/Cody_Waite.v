@@ -15,7 +15,7 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 COPYING file for more details.
 *)
 
-From Coq Require Import Reals.
+From Stdlib Require Import Reals.
 From Flocq Require Import Core.
 From Gappa Require Import Gappa_tactic.
 From Interval Require Import Tactic.

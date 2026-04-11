@@ -17,7 +17,7 @@ COPYING file for more details.
 
 (** * Conditions for innocuous double rounding. *)
 
-From Coq Require Import ZArith Reals Psatz.
+From Stdlib Require Import ZArith Reals Psatz.
 From Flocq Require Import Core FTZ Double_rounding.
 
 Open Scope R_scope.

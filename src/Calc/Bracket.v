@@ -19,8 +19,8 @@ COPYING file for more details.
 
 (** * Locations: where a real number is positioned with respect to its rounded-down value in an arbitrary format. *)
 
-From Coq Require Import ZArith Reals Lia.
-From Coq Require SpecFloat.
+From Stdlib Require Import ZArith Reals Lia.
+From Stdlib Require SpecFloat.
 
 Require Import Zaux Raux Defs Float_prop.
 

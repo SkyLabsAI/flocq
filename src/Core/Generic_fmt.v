@@ -19,7 +19,7 @@ COPYING file for more details.
 
 (** * What is a real number belonging to a format, and many properties. *)
 
-From Coq Require Import ZArith Reals Lia.
+From Stdlib Require Import ZArith Reals Lia.
 
 Require Import Zaux Raux Defs Round_pred Float_prop.
 

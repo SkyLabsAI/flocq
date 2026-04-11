@@ -17,7 +17,7 @@ COPYING file for more details.
 
 (** * Decimal printing of binary64 with 17 digits is enough. *)
 
-From Coq Require Import ZArith Reals Psatz.
+From Stdlib Require Import ZArith Reals Psatz.
 From Flocq Require Import Core.
 
 Open Scope R_scope.

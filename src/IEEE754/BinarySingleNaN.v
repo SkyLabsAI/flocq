@@ -19,7 +19,7 @@ COPYING file for more details.
 
 (** * IEEE-754 arithmetic *)
 
-From Coq Require Import ZArith Reals Psatz SpecFloat.
+From Stdlib Require Import ZArith Reals Psatz SpecFloat.
 
 Require Import Core Round Bracket Operations Div Sqrt Relative.
 

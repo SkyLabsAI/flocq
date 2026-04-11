@@ -19,7 +19,7 @@ COPYING file for more details.
 
 (** * Helper function and theorem for computing the rounded sum of two floating-point numbers. *)
 
-From Coq Require Import ZArith Reals Lia.
+From Stdlib Require Import ZArith Reals Lia.
 
 Require Import Core Bracket Operations Round.
 

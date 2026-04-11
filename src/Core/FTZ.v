@@ -19,7 +19,7 @@ COPYING file for more details.
 
 (** * Floating-point format with abrupt underflow *)
 
-From Coq Require Import ZArith Reals Lia.
+From Stdlib Require Import ZArith Reals Lia.
 
 Require Import Zaux Raux Defs Round_pred Generic_fmt Float_prop Ulp FLX.
 
