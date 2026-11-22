@@ -1,9 +1,9 @@
 (include_subdirs qualified)
 (rocq.theory
  (name Flocq)
- (package rocq-flocq)
+ (public_name rocq-flocq)
  (flags :standard -w -deprecated -w -unused-pattern-matching-variable)
- (theories Stdlib))
+ (theories rocq-stdlib))
 
 (rule
  (target Version.v)

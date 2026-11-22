@@ -3,7 +3,7 @@ opam-version: "2.0"
 synopsis:
   "Flocq (Floats for Coq) is a floating-point formalization for the Coq system. It provides a comprehensive library of theorems on a multi-radix multi-precision arithmetic. It also supports efficient numerical computations inside Coq."
 depends: [
-  "dune" {>= "3.21"}
+  "dune" {>= "3.26"}
   "rocq-core"
   "rocq-stdlib"
   "odoc" {with-doc}
